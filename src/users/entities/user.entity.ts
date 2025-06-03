@@ -53,6 +53,9 @@ export class User {
   @Column({ nullable: true })
   profileImage: string;
 
+  @Column({ nullable: true })
+  jti: string
+
   @CreateDateColumn()
   createdAt: Date;
 

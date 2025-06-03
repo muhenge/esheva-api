@@ -23,7 +23,7 @@ export class CreateUserDto {
 
   @IsOptional()
   @IsString()
-  username?: string;  
+  username?: string;
 
   @IsOptional()
   @IsString()

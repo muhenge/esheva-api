@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { join } from 'path';
 import { ValidationPipe } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
-
+import * as cookieParser from 'cookie-parser';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.use(helmet());
@@ -23,6 +23,7 @@ async function bootstrap() {
   // app.useStaticAssets(join(__dirname, '..', 'uploads'), {
   //   prefix: '/uploads/',
   // });
+  app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
   );

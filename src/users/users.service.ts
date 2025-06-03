@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/createUser.dto';
+import * as bcrypt from 'bcryptjs';
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -50,4 +52,37 @@ export class UsersService {
       },
     };
   };
+
+  findByPhone = async (phoneNumber: string) => {
+    try {
+      return await this.userRepository.findOneBy({ phoneNumber });
+    } catch (error: any) {
+      throw new BadRequestException(
+        error.messages || 'Error finding user by phone number',
+      );
+    }
+  };
+
+  async validateUser(phone: string, pass: string): Promise<User> {
+    const user = await this.findByPhone(phone);
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.isBlocked) {
+      throw new UnauthorizedException('Account is blocked');
+    }
+
+    if (user.isDeleted) {
+      throw new UnauthorizedException('Account not found');
+    }
+
+    const isPasswordValid = await bcrypt.compare(pass, user.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    return user;
+  }
 }
