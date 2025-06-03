@@ -23,9 +23,12 @@ async function bootstrap() {
   // app.useStaticAssets(join(__dirname, '..', 'uploads'), {
   //   prefix: '/uploads/',
   // });
-
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
+  );
   const logger = new Logger('Main');
   await app.listen(8090);
+
   logger.log(`Application is running on: ${await app.getUrl()}`);
 }
 

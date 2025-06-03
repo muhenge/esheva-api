@@ -17,13 +17,13 @@ export class User {
   @Column({ unique: true, nullable: true })
   email: string;
 
-  @Column()
+  @Column({ nullable: false })
   firstName: string;
 
-  @Column()
+  @Column({ nullable: false })
   lastName: string;
 
-  @Column()
+  @Column({ nullable: false })
   password: string;
 
   @Column({ default: true, nullable: true })
@@ -47,7 +47,7 @@ export class User {
   @Column({ unique: true, nullable: false })
   slug: string;
 
-  @Column({ nullable: true })
+  @Column({ nullable: false })
   phoneNumber: string;
 
   @Column({ nullable: true })
@@ -61,45 +61,54 @@ export class User {
 
   @BeforeInsert()
   @BeforeUpdate()
-  emailToLowerCase() {
+  async prepareUserData(): Promise<void> {
+    // Lowercase email
     if (this.email) {
       this.email = this.email.toLowerCase();
     }
-  }
 
-  @BeforeInsert()
-  @BeforeUpdate()
-  setUsernameIfMissing() {
-    if (!this.username && this.firstName) {
-      this.username = this.firstName;
+    // Generate username if missing
+    if (!this.username) {
+      this.username = this.generateUniqueUsername();
     }
-  }
 
-  @BeforeInsert()
-  @BeforeUpdate()
-  async hashPassword(): Promise<void> {
+    // Generate slug from username
+    if (this.username) {
+      this.slug = User.slugify(this.username);
+    }
+
+    // Hash password if it's new or changed (not already hashed)
     if (this.password && !this.password.startsWith('$2a$')) {
       const salt = await bcrypt.genSalt(10);
       this.password = await bcrypt.hash(this.password, salt);
     }
   }
 
-  @BeforeInsert()
-  @BeforeUpdate()
-  generateSlug() {
-    if (this.username) {
-      this.slug = User.slugify(this.username);
-    }
+  /**
+   * Generate a unique-looking username based on firstName, lastName and a random string
+   */
+  generateUniqueUsername(): string {
+    const first = this.firstName
+      ? this.firstName.toLowerCase().replace(/\s+/g, '')
+      : 'user';
+    const last = this.lastName
+      ? this.lastName.toLowerCase().replace(/\s+/g, '')
+      : '';
+    const random = Math.random().toString(36).substring(2, 6);
+    return `${first}${last}${random}`;
   }
 
+  /**
+   * Convert text to URL-friendly slug
+   */
   static slugify(text: string): string {
     return text
       ?.toString()
       .toLowerCase()
-      .replace(/\s+/g, '-')
-      .replace(/[^\w\-]+/g, '')
-      .replace(/\-\-+/g, '-')
-      .replace(/^-+/, '')
-      .replace(/-+$/, '');
+      .replace(/\s+/g, '-') // Replace spaces with -
+      .replace(/[^\w\-]+/g, '') // Remove non-word chars
+      .replace(/\-\-+/g, '-') // Replace multiple - with single -
+      .replace(/^-+/, '') // Trim - from start
+      .replace(/-+$/, ''); // Trim - from end
   }
 }
