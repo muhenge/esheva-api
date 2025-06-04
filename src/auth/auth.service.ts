@@ -4,6 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from 'src/users/dto/login.dto';
 import { v4 as uuidv4 } from 'uuid';
+import { CreateUserDto } from '../users/dto/createUser.dto';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +12,10 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
   ) {}
+
+  async signup(data: CreateUserDto) {
+    return await this.usersService.registerUser(data);
+  }
 
   async validateUser(phone: string, password: string) {
     const user = await this.usersService.findByPhone(phone);

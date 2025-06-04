@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { User } from '../users/entities/user.entity';
+import { Post } from '../post/entities/post.entity';
+import { Picture } from '../post/entities/picture.entity'
 import { config } from 'dotenv';
 
 config();
@@ -12,7 +14,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USERNAME,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  entities: [User],
+  entities: [User, Post, Picture],
   migrations: [__dirname + '/../migrations/*{.ts,.js}'],
   migrationsRun: false,
   ssl:

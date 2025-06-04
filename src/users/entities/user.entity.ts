@@ -8,7 +8,8 @@ import {
   BeforeUpdate,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-
+import { Post } from '../../post/entities/post.entity';
+import { OneToMany } from 'typeorm/decorator/relations/OneToMany';
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -54,13 +55,16 @@ export class User {
   profileImage: string;
 
   @Column({ nullable: true })
-  jti: string
+  jti: string;
 
   @CreateDateColumn()
   createdAt: Date;
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+  @OneToMany(() => Post, (post) => post.author)
+  posts: Post[];
 
   @BeforeInsert()
   @BeforeUpdate()

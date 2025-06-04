@@ -2,10 +2,17 @@ import { Controller, Post, Body, Res } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from '../users/dto/login.dto';
 import { Response } from 'express';
+import { CreateUserDto } from '../users/dto/createUser.dto';
+import { UsersService } from '../users/users.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService, private readonly usersService: UsersService) {}
+
+  @Post('signup')
+  async register(@Body() data: CreateUserDto) {
+    return await this.usersService.registerUser(data);
+  }
 
   @Post('login')
   async login(
