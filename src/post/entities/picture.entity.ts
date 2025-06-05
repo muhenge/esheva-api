@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 import { Post } from './post.entity';
 
-@Entity()
+@Entity('pictures')
 export class Picture {
   @PrimaryGeneratedColumn('uuid')
   id: string;

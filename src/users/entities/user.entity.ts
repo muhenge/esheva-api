@@ -6,10 +6,10 @@ import {
   BeforeInsert,
   PrimaryGeneratedColumn,
   BeforeUpdate,
+  OneToMany,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { Post } from '../../post/entities/post.entity';
-import { OneToMany } from 'typeorm/decorator/relations/OneToMany';
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -90,10 +90,6 @@ export class User {
       this.password = await bcrypt.hash(this.password, salt);
     }
   }
-
-  /**
-   * Generate a unique-looking username based on firstName, lastName and a random string
-   */
   generateUniqueUsername(): string {
     const first = this.firstName
       ? this.firstName.toLowerCase().replace(/\s+/g, '')
@@ -109,7 +105,7 @@ export class User {
    * Convert text to URL-friendly slug
    */
   static slugify(text: string): string {
-    return text
+    return <string>text
       ?.toString()
       .toLowerCase()
       .replace(/\s+/g, '-') // Replace spaces with -

@@ -9,7 +9,7 @@ import {
 import { User } from '../../users/entities/user.entity';
 import { Picture } from './picture.entity';
 
-@Entity()
+@Entity('posts')
 export class Post {
   @PrimaryGeneratedColumn('uuid')
   id: string;
