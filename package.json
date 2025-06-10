@@ -22,7 +22,8 @@
     "migration:create": "typeorm-ts-node-commonjs migration:create",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/config/datasource.config.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/config/datasource.config.ts",
-    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/config/datasource.config.ts"
+    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/config/datasource.config.ts",
+    "seed": "ts-node src/database/seeders/run-seeds.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -41,6 +42,7 @@
     "helmet": "^8.1.0",
     "multer": "^2.0.1",
     "mysql2": "^3.14.1",
+    "nestjs-paginate": "^12.5.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
@@ -52,6 +54,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
+    "@faker-js/faker": "^9.8.0",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",

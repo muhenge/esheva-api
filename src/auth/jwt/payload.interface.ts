@@ -1,6 +1,6 @@
 export interface JwtPayload {
   sub: string;
-  phone: string;
+  phoneNumber: string;
   firstName: string;
   jti: string;
 }

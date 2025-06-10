@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
 import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -55,10 +60,13 @@ export class UsersService {
 
   findByPhone = async (phoneNumber: string) => {
     try {
-      return await this.userRepository.findOneBy({ phoneNumber });
+      return await this.userRepository.findOne({
+        where: { phoneNumber },
+        select: ['id', 'password', 'isBlocked', 'isDeleted'],
+      });
     } catch (error: any) {
       throw new BadRequestException(
-        error.messages || 'Error finding user by phone number',
+        error.message || 'Error finding user by phone number',
       );
     }
   };
@@ -80,7 +88,49 @@ export class UsersService {
 
     const isPasswordValid = await bcrypt.compare(pass, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException(`Umubare w'ibanga ntabwo ari wo`);
+    }
+
+    const fullUser = await this.findById({ id: user.id });
+
+    return fullUser;
+  }
+
+  async findById(data: { id: string }) {
+    if (!data.id) {
+      throw new BadRequestException('User ID is required');
+    }
+
+    const user = await this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.posts', 'post')
+      .leftJoinAndSelect('post.pictures', 'picture')
+      .select([
+        'user.id',
+        'user.firstName',
+        'user.lastName',
+        'user.email',
+        'user.phoneNumber',
+        'user.username',
+        //'user.password',
+        'user.profileImage',
+        'user.isActive',
+        'user.isAdmin',
+        'user.isApproved',
+        'user.createdAt',
+        'user.updatedAt',
+        'post.id',
+        'post.createdAt',
+        'picture.url',
+      ])
+      .where('user.id = :id', { id: data.id })
+      .orderBy('post.createdAt', 'DESC')
+      .skip(0)
+      .limit(10)
+      .getOne();
+
+    if (!user) {
+      throw new NotFoundException('User not found');
     }
 
     return user;

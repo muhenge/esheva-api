@@ -5,6 +5,7 @@ import { UsersService } from '../users/users.service';
 import { LoginDto } from 'src/users/dto/login.dto';
 import { v4 as uuidv4 } from 'uuid';
 import { CreateUserDto } from '../users/dto/createUser.dto';
+import { ProfileDto } from './dto/profile.dto';
 
 @Injectable()
 export class AuthService {
@@ -17,16 +18,19 @@ export class AuthService {
     return await this.usersService.registerUser(data);
   }
 
-  async validateUser(phone: string, password: string) {
-    const user = await this.usersService.findByPhone(phone);
-    if (user && (await bcrypt.compare(password, user.password))) {
-      return user;
-    }
-    throw new UnauthorizedException('Nta mwirondoro wawe wabonetse');
-  }
+  // async validateUser(phone: string, password: string) {
+  //   const user = await this.usersService.findByPhone(phone);
+  //   if (user && (await bcrypt.compare(password, user.password))) {
+  //     return user;
+  //   }
+  //   throw new UnauthorizedException('Nta mwirondoro wawe wabonetse');
+  // }
 
   async login(data: LoginDto) {
-    const user = await this.validateUser(data.phone, data.password);
+    const user = await this.usersService.validateUser(
+      data.phoneNumber,
+      data.password,
+    );
     const payload = {
       sub: user.id,
       phone: user.phoneNumber,
