@@ -22,7 +22,7 @@ export class Post {
   @Column({ nullable: true })
   description: string;
 
-  @Column({ type: 'number', nullable: true })
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: false })
   price: number;
 
   @ManyToOne(() => User, (user) => user.posts, {
