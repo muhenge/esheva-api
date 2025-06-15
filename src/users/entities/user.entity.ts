@@ -10,21 +10,20 @@ import {
   Index,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import { Post } from '../../post/entities/post.entity';
+import { PostEntity } from '../../post/entities/post.entity';
 
 @Entity('users')
-@Index(['email']) // Add index for email lookups
+@Index(['email'])
 @Index(['username'])
 @Index(['phoneNumber'])
-// Add index for username lookups
-@Index(['slug']) // Add index for slug lookups
-@Index(['createdAt']) // Add index for sorting by creation date
+@Index(['slug'])
+@Index(['createdAt'])
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ unique: true, nullable: true })
-  @Index() // Explicit index for email
+  @Index()
   email: string;
 
   @Column({ nullable: false })
@@ -43,22 +42,22 @@ export class User {
   isAdmin: boolean;
 
   @Column({ default: false })
-  @Index() // Index for approval status queries
+  @Index()
   isApproved: boolean;
 
   @Column({ default: false, nullable: true })
   isBlocked: boolean;
 
   @Column({ default: false, nullable: true })
-  @Index() // Index for soft delete queries
+  @Index()
   isDeleted: boolean;
 
   @Column({ unique: true, nullable: false })
-  @Index() // Explicit index for username
+  @Index()
   username: string;
 
   @Column({ unique: true, nullable: false })
-  @Index() // Explicit index for slug
+  @Index()
   slug: string;
 
   @Column({ nullable: false })
@@ -72,19 +71,17 @@ export class User {
   jti: string;
 
   @CreateDateColumn()
-  @Index() // Index for sorting by creation date
+  @Index()
   createdAt: Date;
 
   @UpdateDateColumn()
   updatedAt: Date;
 
-  // Remove eager loading to prevent N+1 queries
-  @OneToMany(() => Post, (post) => post.author, {
+  @OneToMany(() => PostEntity, (post) => post.author, {
     cascade: true,
     onDelete: 'CASCADE',
-    // Remove eager: true - load relations explicitly when needed
   })
-  posts: Post[];
+  posts: PostEntity[];
 
   @BeforeInsert()
   @BeforeUpdate()
@@ -94,17 +91,14 @@ export class User {
       this.email = this.email.toLowerCase();
     }
 
-    // Generate username if missing
     if (!this.username) {
       this.username = this.generateUniqueUsername();
     }
 
-    // Generate slug from username
     if (this.username) {
       this.slug = User.slugify(this.username);
     }
 
-    // Hash password if it's new or changed (not already hashed)
     if (this.password && !this.password.startsWith('$2a$')) {
       const salt = await bcrypt.genSalt(10);
       this.password = await bcrypt.hash(this.password, salt);

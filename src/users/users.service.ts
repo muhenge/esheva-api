@@ -8,7 +8,9 @@ import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/createUser.dto';
+import { PaginationDto } from './dto/pagination.dto';
 import * as bcrypt from 'bcryptjs';
+import { PostEntity } from '../post/entities/post.entity';
 
 @Injectable()
 export class UsersService {
@@ -71,7 +73,7 @@ export class UsersService {
     }
   };
 
-  async validateUser(phone: string, pass: string): Promise<User> {
+  async validateUser(phone: string, pass: string): Promise<Partial<User>> {
     const user = await this.findByPhone(phone);
 
     if (!user) {
@@ -91,15 +93,25 @@ export class UsersService {
       throw new UnauthorizedException(`Umubare w'ibanga ntabwo ari wo`);
     }
 
-    const fullUser = await this.findById({ id: user.id });
-
-    return fullUser;
+    return await this.findById(user.id);
   }
 
-  async findById(data: { id: string }) {
-    if (!data.id) {
-      throw new BadRequestException('User ID is required');
+  async findById(
+    id: string,
+    paginationDto?: PaginationDto,
+  ): Promise<
+    Partial<User> & {
+      posts: PostEntity[];
+      pagination: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+      };
     }
+  > {
+    const { page = 1, limit = 10 } = paginationDto || {};
+    const skip = (page - 1) * limit;
 
     const user = await this.userRepository
       .createQueryBuilder('user')
@@ -112,7 +124,6 @@ export class UsersService {
         'user.email',
         'user.phoneNumber',
         'user.username',
-        //'user.password',
         'user.profileImage',
         'user.isActive',
         'user.isAdmin',
@@ -120,19 +131,40 @@ export class UsersService {
         'user.createdAt',
         'user.updatedAt',
         'post.id',
+        'post.title',
+        'post.description',
+        'post.price',
+        'post.location',
+        'post.category',
         'post.createdAt',
         'picture.url',
       ])
-      .where('user.id = :id', { id: data.id })
+      .where('user.id = :id', { id })
       .orderBy('post.createdAt', 'DESC')
-      .skip(0)
-      .limit(10)
+      .skip(skip)
+      .take(limit)
       .getOne();
 
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    return user;
+    // Get total count of posts
+    const totalPosts = await this.userRepository
+      .createQueryBuilder('user')
+      .leftJoin('user.posts', 'post')
+      .where('user.id = :id', { id })
+      .getCount();
+
+    return {
+      ...user,
+      posts: user.posts || [],
+      pagination: {
+        total: totalPosts,
+        page,
+        limit,
+        totalPages: Math.ceil(totalPosts / limit),
+      },
+    };
   }
 }

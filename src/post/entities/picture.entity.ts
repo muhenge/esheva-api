@@ -5,21 +5,21 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { Post } from './post.entity';
+import { PostEntity } from './post.entity';
 
 @Entity('pictures')
 export class Picture {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
+  @Column({ nullable: true })
   url: string;
 
-  @ManyToOne(() => Post, (post) => post.pictures, {
+  @ManyToOne(() => PostEntity, (post) => post.pictures, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'postId' })
-  post: Post;
+  post: PostEntity;
 
   @Column()
   postId: string;

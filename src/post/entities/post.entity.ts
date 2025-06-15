@@ -12,7 +12,7 @@ import { User } from '../../users/entities/user.entity';
 import { Picture } from './picture.entity';
 
 @Entity('posts')
-export class Post {
+export class PostEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -22,8 +22,14 @@ export class Post {
   @Column({ nullable: true })
   description: string;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: false })
+  @Column({ type: 'integer', nullable: false })
   price: number;
+
+  @Column({ nullable: true })
+  location: string;
+
+  @Column({ nullable: true })
+  category: string;
 
   @ManyToOne(() => User, (user) => user.posts, {
     onDelete: 'CASCADE',

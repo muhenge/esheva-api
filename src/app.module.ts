@@ -8,8 +8,9 @@ import { getDatabaseConfig } from './config/database.config';
 import { AuthModule } from './auth/auth.module';
 import { PostModule } from './post/post.module';
 import { User } from './users/entities/user.entity';
-import { Post } from './post/entities/post.entity';
+import { PostEntity } from './post/entities/post.entity';
 import { Picture } from './post/entities/picture.entity';
+import { configureCloudinary } from './config/cloudinary.config';
 
 @Module({
   imports: [
@@ -22,7 +23,7 @@ import { Picture } from './post/entities/picture.entity';
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         ...getDatabaseConfig(configService),
-        entities: [User, Post, Picture],
+        entities: [User, PostEntity, Picture],
         autoLoadEntities: true,
         synchronize: configService.get('NODE_ENV') === 'development', // Auto-sync only in dev
       }),
@@ -33,6 +34,14 @@ import { Picture } from './post/entities/picture.entity';
     PostModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: 'CLOUDINARY_CONFIG',
+      useFactory: () => {
+        configureCloudinary();
+      },
+    },
+  ],
 })
 export class AppModule {}
