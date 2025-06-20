@@ -20,6 +20,7 @@ import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
 import { Multer } from 'multer';
+import { storage } from '../config/cloudinary.config';
 
 interface CloudinaryFile extends Multer.File {
   path: string;
@@ -31,26 +32,22 @@ export class PostController {
 
   @Post()
   @UseGuards(JwtGuard)
-  @UseInterceptors(FilesInterceptor('images', 5))
+  @UseInterceptors(FilesInterceptor('images', 5, { storage })) // Use your Cloudinary storage here
   async create(
     @Body() createPostDto: CreatePostDto,
     @GetUser() user: User,
-    @UploadedFiles(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }), // 5MB
-          new FileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/ }),
-        ],
-      }),
-    )
-    files: CloudinaryFile[],
+    @UploadedFiles() files: CloudinaryFile[],
   ) {
+    console.log('Uploaded files:', files); // Debug log
+
     const pictures =
       files?.map((file) => ({
-        url: file.path,
+        url: file.path, // This should now contain the Cloudinary URL
       })) || [];
 
-    return this.postService.create(
+    console.log('Pictures array:', pictures); // Debug log
+
+    return await this.postService.create(
       {
         ...createPostDto,
         pictures,

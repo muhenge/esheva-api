@@ -17,7 +17,6 @@ import { LocalStrategy } from './local/local.strategy';
     PassportModule.register({
       defaultStrategy: 'jwt',
       property: 'user',
-      session: true,
     }),
     JwtModule.registerAsync({
       imports: [ConfigModule],

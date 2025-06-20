@@ -137,7 +137,10 @@ export class UsersService {
         'post.location',
         'post.category',
         'post.createdAt',
+        'post.updatedAt',
+        'picture.id',
         'picture.url',
+        //'picture.createdAt',
       ])
       .where('user.id = :id', { id })
       .orderBy('post.createdAt', 'DESC')

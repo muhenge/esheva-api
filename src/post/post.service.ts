@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreatePostDto } from './dto/create-post.dto';
-//import { UpdatePostDto } from './dto/update-post.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PostEntity } from './entities/post.entity';
@@ -17,7 +16,6 @@ export class PostService {
   ) {}
 
   async create(createPostDto: CreatePostDto, user: User): Promise<PostEntity> {
-    console.log('User service -----------------------> ', user);
     const post = this.postRepository.create({
       ...createPostDto,
       author: user,
@@ -27,12 +25,13 @@ export class PostService {
     const savedPost = await this.postRepository.save(post);
 
     if (createPostDto.pictures && createPostDto.pictures.length > 0) {
-      for (const picture of createPostDto.pictures) {
-        const pictureEntity = new Picture();
-        pictureEntity.url = picture.url;
-        pictureEntity.postId = savedPost.id;
-        await this.pictureRepository.save(pictureEntity);
-      }
+      const pictures = createPostDto.pictures.map((picture) =>
+        this.pictureRepository.create({
+          url: picture.url,
+          postId: savedPost.id,
+        }),
+      );
+      await this.pictureRepository.save(pictures);
     }
 
     const foundPost = await this.postRepository.findOne({
