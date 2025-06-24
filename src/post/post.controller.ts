@@ -58,6 +58,19 @@ export class PostController {
     );
   }
 
+  @Get('feed/search')
+  async searchFeed(
+    @Query('q') q: string,
+    @Query('page') page = 1,
+    @Query('limit') limit = 20,
+  ) {
+    return await this.postService.searchAvailableProducts(
+      q,
+      Number(page),
+      Number(limit),
+    );
+  }
+
   @Get('feed')
   async getAvailableProducts(
     @Query('page') page = 1,

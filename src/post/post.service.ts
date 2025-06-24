@@ -146,4 +146,34 @@ export class PostService {
       lastPage: Math.ceil(total / limit),
     };
   }
+
+  async searchAvailableProducts(q: string, page = 1, limit = 20) {
+    limit = Math.min(limit, 50);
+    const queryBuilder = this.postRepository
+      .createQueryBuilder('post')
+      .leftJoinAndSelect('post.pictures', 'picture')
+      .leftJoinAndSelect('post.author', 'author')
+      .where('post.status = :status', { status: PostStatus.AVAILABLE });
+
+    if (q) {
+      queryBuilder.andWhere(
+        '(author.firstName LIKE :q OR author.lastName LIKE :q OR author.phoneNumber LIKE :q)',
+        { q: `%${q}%` },
+      );
+    }
+
+    queryBuilder
+      .orderBy('post.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await queryBuilder.getManyAndCount();
+
+    return {
+      data,
+      total,
+      page,
+      lastPage: Math.ceil(total / limit),
+    };
+  }
 }
