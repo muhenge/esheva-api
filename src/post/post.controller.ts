@@ -11,16 +11,17 @@ import {
   ParseFilePipe,
   MaxFileSizeValidator,
   FileTypeValidator,
+  Patch,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { PostService } from './post.service';
 import { CreatePostDto } from './dto/create-post.dto';
-//import { UpdatePostDto } from './dto/update-post.dto';
+import { UpdatePostDto } from './dto/update-post.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
 import { Multer } from 'multer';
-import { storage } from '../config/cloudinary.config';
+import { deleteFromCloudinary, storage } from '../config/cloudinary.config';
 
 interface CloudinaryFile extends Multer.File {
   path: string;
@@ -66,6 +67,16 @@ export class PostController {
     return await this.postService.findOne(id);
   }
 
+  @Patch(':id/status')
+  @UseGuards(JwtGuard)
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() updatePostDto: UpdatePostDto,
+    @GetUser() user: User,
+  ) {
+    return await this.postService.updateStatus(id, updatePostDto, user);
+  }
+
   // @Patch(':id')
   // update(@Param('id') id: string, @Body() updatePostDto: UpdatePostDto) {
   //   return this.postService.update(+id, updatePostDto);
@@ -74,6 +85,19 @@ export class PostController {
   @Delete(':id')
   @UseGuards(JwtGuard)
   async remove(@Param('id') id: string) {
+    const post = await this.postService.findOne(id);
+    if (post.pictures) {
+      for (const picture of post.pictures) {
+        if (picture.url) {
+          const urlParts = picture.url.split('/');
+          const fileName = urlParts[urlParts.length - 1];
+          const publicId = fileName.split('.')[0];
+          await (deleteFromCloudinary as (publicId: string) => Promise<any>)(
+            `esheva-products/${publicId}`,
+          );
+        }
+      }
+    }
     return await this.postService.remove(id);
   }
 }

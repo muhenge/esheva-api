@@ -20,3 +20,7 @@ export const storage = new CloudinaryStorage({
 });
 
 export const upload = multer({ storage: storage });
+
+export const deleteFromCloudinary = async (publicId: string) => {
+  return cloudinary.uploader.destroy(publicId);
+};

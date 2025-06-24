@@ -1,10 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { CreatePostDto } from './dto/create-post.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PostEntity } from './entities/post.entity';
 import { User } from '../users/entities/user.entity';
 import { Picture } from './entities/picture.entity';
+import { UpdatePostDto } from './dto/update-post.dto';
+import { PostStatus } from './entities/post.entity';
+import { deleteFromCloudinary } from '../config/cloudinary.config';
 
 @Injectable()
 export class PostService {
@@ -66,9 +73,52 @@ export class PostService {
   }
 
   async remove(id: string): Promise<void> {
-    const result = await this.postRepository.delete(id);
-    if (result.affected === 0) {
+    const post = await this.postRepository.findOne({
+      where: { id },
+      relations: ['pictures'],
+    });
+    if (!post) {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
+    if (post.pictures && post.pictures.length > 0) {
+      for (const picture of post.pictures) {
+        if (picture.url) {
+          const urlParts = picture.url.split('/');
+          const fileName = urlParts[urlParts.length - 1];
+          const publicId = fileName.split('.')[0];
+          await deleteFromCloudinary(`esheva-products/${publicId}`);
+        }
+      }
+    }
+    await this.postRepository.delete(id);
+  }
+
+  async updateStatus(
+    id: string,
+    updatePostDto: UpdatePostDto,
+    user: User,
+  ): Promise<PostEntity> {
+    const post = await this.postRepository.findOne({
+      where: { id },
+      relations: ['author', 'pictures'],
+    });
+    if (!post) {
+      throw new NotFoundException(`Post with ID ${id} not found`);
+    }
+    if (post.authorId !== user.id) {
+      throw new ForbiddenException(
+        'You are not authorized to update this post',
+      );
+    }
+    if (updatePostDto.status) {
+      post.status = updatePostDto.status;
+      if (updatePostDto.status === PostStatus.SOLD_OUT) {
+        post.soldOutAt = new Date();
+      } else {
+        post.soldOutAt = undefined;
+      }
+    }
+    await this.postRepository.save(post);
+    return post;
   }
 }
