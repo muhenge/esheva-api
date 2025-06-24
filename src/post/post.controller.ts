@@ -12,6 +12,7 @@ import {
   MaxFileSizeValidator,
   FileTypeValidator,
   Patch,
+  Query,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { PostService } from './post.service';
@@ -54,6 +55,17 @@ export class PostController {
         pictures,
       },
       user,
+    );
+  }
+
+  @Get('feed')
+  async getAvailableProducts(
+    @Query('page') page = 1,
+    @Query('limit') limit = 20,
+  ) {
+    return await this.postService.findAvailableProductsPaginated(
+      Number(page),
+      Number(limit),
     );
   }
 

@@ -121,4 +121,29 @@ export class PostService {
     await this.postRepository.save(post);
     return post;
   }
+
+  async findAvailableProducts(): Promise<PostEntity[]> {
+    return this.postRepository.find({
+      where: { status: PostStatus.AVAILABLE },
+      relations: ['pictures', 'author'],
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async findAvailableProductsPaginated(page = 1, limit = 20) {
+    limit = Math.min(limit, 50);
+    const [data, total] = await this.postRepository.findAndCount({
+      where: { status: PostStatus.AVAILABLE },
+      relations: ['pictures', 'author'],
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return {
+      data,
+      total,
+      page,
+      lastPage: Math.ceil(total / limit),
+    };
+  }
 }
