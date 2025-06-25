@@ -134,6 +134,7 @@ export class UsersService {
         'post.description',
         'post.price',
         'post.location',
+        'post.status',
         'post.category',
         'post.createdAt',
         'post.updatedAt',
