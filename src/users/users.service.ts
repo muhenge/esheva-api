@@ -17,7 +17,6 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    //private readonly configService: ConfigService,
   ) {}
 
   registerUser = async (data: CreateUserDto) => {
@@ -135,9 +134,13 @@ export class UsersService {
         'post.description',
         'post.price',
         'post.location',
+        'post.status',
         'post.category',
         'post.createdAt',
+        'post.updatedAt',
+        'picture.id',
         'picture.url',
+        //'picture.createdAt',
       ])
       .where('user.id = :id', { id })
       .orderBy('post.createdAt', 'DESC')
@@ -149,7 +152,6 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    // Get total count of posts
     const totalPosts = await this.userRepository
       .createQueryBuilder('user')
       .leftJoin('user.posts', 'post')

@@ -11,6 +11,12 @@ import {
 import { User } from '../../users/entities/user.entity';
 import { Picture } from './picture.entity';
 
+export enum PostStatus {
+  AVAILABLE = 'AVAILABLE',
+  SOLD_OUT = 'SOLD_OUT',
+  ARCHIVED = 'ARCHIVED',
+}
+
 @Entity('posts')
 export class PostEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -44,6 +50,19 @@ export class PostEntity {
     cascade: true,
   })
   pictures: Picture[];
+
+  @Column({ type: 'integer', default: 0 })
+  views: number;
+
+  @Column({
+    type: 'enum',
+    enum: PostStatus,
+    default: PostStatus.AVAILABLE,
+  })
+  status: PostStatus;
+
+  @Column({ type: 'timestamp', nullable: true })
+  soldOutAt?: Date;
 
   @CreateDateColumn()
   createdAt: Date;

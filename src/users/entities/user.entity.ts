@@ -12,6 +12,11 @@ import {
 import * as bcrypt from 'bcryptjs';
 import { PostEntity } from '../../post/entities/post.entity';
 
+export enum UserRole {
+  SELLER = 'SELLER',
+  VISITOR = 'VISITOR',
+}
+
 @Entity('users')
 @Index(['email'])
 @Index(['username'])
@@ -82,6 +87,13 @@ export class User {
     onDelete: 'CASCADE',
   })
   posts: PostEntity[];
+
+  @Column({
+    type: 'enum',
+    enum: UserRole,
+    default: UserRole.SELLER,
+  })
+  role: UserRole;
 
   @BeforeInsert()
   @BeforeUpdate()
