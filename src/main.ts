@@ -6,9 +6,20 @@ import { join } from 'path';
 import { ValidationPipe } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import * as cookieParser from 'cookie-parser';
+import { ConfigService } from '@nestjs/config';
+
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const configService = app.get(ConfigService);
   app.use(helmet());
+  app.use((req, res, next) => {
+    const apiKey = req.headers['x-api-key'];
+    if (apiKey !== configService.get('API_KEY')) {
+      return res.status(401).send('Unauthorized');
+    }
+    next();
+  });
+
   app.useGlobalPipes(new ValidationPipe());
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe());
@@ -27,6 +38,7 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
   );
+
   const logger = new Logger('Main');
   await app.listen(8090);
 
