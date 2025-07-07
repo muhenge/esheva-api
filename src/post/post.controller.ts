@@ -71,6 +71,16 @@ export class PostController {
     );
   }
 
+  @Patch(':id/status')
+  @UseGuards(JwtGuard)
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() updatePostDto: UpdatePostDto,
+    @GetUser() user: User,
+  ) {
+    return await this.postService.updateStatus(id, updatePostDto, user);
+  }
+
   @Get('feed')
   async getAvailableProducts(
     @Query('page') page = 1,
@@ -91,21 +101,6 @@ export class PostController {
   async findOne(@Param('id') id: string) {
     return await this.postService.findOne(id);
   }
-
-  @Patch(':id/status')
-  @UseGuards(JwtGuard)
-  async updateStatus(
-    @Param('id') id: string,
-    @Body() updatePostDto: UpdatePostDto,
-    @GetUser() user: User,
-  ) {
-    return await this.postService.updateStatus(id, updatePostDto, user);
-  }
-
-  // @Patch(':id')
-  // update(@Param('id') id: string, @Body() updatePostDto: UpdatePostDto) {
-  //   return this.postService.update(+id, updatePostDto);
-  // }
 
   @Delete(':id')
   @UseGuards(JwtGuard)

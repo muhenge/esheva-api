@@ -18,17 +18,14 @@ export enum UserRole {
 }
 
 @Entity('users')
-@Index(['email'])
-@Index(['username'])
-@Index(['phoneNumber'])
-@Index(['slug'])
-@Index(['createdAt'])
+@Index('IDX_users_email', ['email'], { unique: true })
+@Index('IDX_users_username', ['username'], { unique: true })
+@Index('IDX_users_slug', ['slug'], { unique: true })
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ unique: true, nullable: true })
-  @Index()
   email: string;
 
   @Column({ nullable: false })
@@ -47,26 +44,21 @@ export class User {
   isAdmin: boolean;
 
   @Column({ default: false })
-  @Index()
   isApproved: boolean;
 
   @Column({ default: false, nullable: true })
   isBlocked: boolean;
 
   @Column({ default: false, nullable: true })
-  @Index()
   isDeleted: boolean;
 
-  @Column({ unique: true, nullable: false })
-  @Index()
+  @Column({ unique: true, nullable: false })  // unique: true is enough
   username: string;
 
-  @Column({ unique: true, nullable: false })
-  @Index()
+  @Column({ unique: true, nullable: false })  // unique: true is enough
   slug: string;
 
   @Column({ nullable: false })
-  @Index()
   phoneNumber: string;
 
   @Column({ nullable: true })
@@ -76,7 +68,6 @@ export class User {
   jti: string;
 
   @CreateDateColumn()
-  @Index()
   createdAt: Date;
 
   @UpdateDateColumn()
