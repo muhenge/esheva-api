@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-export class AddPostStatus1750685438559 implements MigrationInterface {
+export class InitialMigration1751887291813 implements MigrationInterface {
 
     public async up(queryRunner: QueryRunner): Promise<void> {
     }
