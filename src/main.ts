@@ -14,7 +14,9 @@ async function bootstrap() {
   app.use(helmet());
   app.use((req, res, next) => {
     const apiKey = req.headers['x-api-key'];
-    if (apiKey !== configService.get('API_KEY')) {
+    const expectedKey = configService.get('API_KEY');
+    console.log('Header:', apiKey, 'Expected:', expectedKey);
+    if (apiKey !== expectedKey) {
       return res.status(401).send('Unauthorized');
     }
     next();
