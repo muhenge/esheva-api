@@ -8,9 +8,6 @@ import {
   UseGuards,
   UseInterceptors,
   UploadedFiles,
-  ParseFilePipe,
-  MaxFileSizeValidator,
-  FileTypeValidator,
   Patch,
   Query,
 } from '@nestjs/common';
@@ -21,12 +18,7 @@ import { UpdatePostDto } from './dto/update-post.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
-import { Multer } from 'multer';
-import { deleteFromCloudinary, storage } from '../config/cloudinary.config';
-
-interface CloudinaryFile extends Multer.File {
-  path: string;
-}
+import { storage, deleteFromCloudinary } from '../config/cloudinary.config';
 
 @Controller('posts')
 export class PostController {
@@ -34,21 +26,23 @@ export class PostController {
 
   @Post()
   @UseGuards(JwtGuard)
-  @UseInterceptors(FilesInterceptor('images', 5, { storage })) // Use your Cloudinary storage here
+  @UseInterceptors(FilesInterceptor('images', 10, { storage }))
   async create(
     @Body() createPostDto: CreatePostDto,
     @GetUser() user: User,
-    @UploadedFiles() files: CloudinaryFile[],
+    @UploadedFiles() files?: Express.Multer.File[],
   ) {
-    console.log('Uploaded files:', files); // Debug log
+    interface UploadedFile extends Express.Multer.File {
+      path: string;
+    }
 
-    const pictures =
-      files?.map((file) => ({
-        url: file.path, // This should now contain the Cloudinary URL
-      })) || [];
+    const pictures = (files || []).map((file: UploadedFile) => ({
+      url: file.path, // Cloudinary adds path to the file object
+    }));
 
-    console.log('Pictures array:', pictures); // Debug log
+    console.log('Processing post with pictures:', pictures);
 
+    console.log('Pictures array:', pictures);
     return await this.postService.create(
       {
         ...createPostDto,
