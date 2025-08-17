@@ -26,9 +26,6 @@ export const configureCloudinary = (): void => {
     secure: true,
   });
 };
-
-
-
 const cloudinaryUploadOptions: CloudinaryUploadOptions = {
   folder: 'esheva-products',
   allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
@@ -60,7 +57,7 @@ export const storage = new CloudinaryStorage({
   params: cloudinaryUploadOptions,
 });
 
-export const upload = multer({ 
+export const upload = multer({
   storage: storage,
   limits: {
     fileSize: 10 * 1024 * 1024, // 10MB
