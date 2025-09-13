@@ -40,9 +40,9 @@ export class PostController {
       url: file.path, // Cloudinary adds path to the file object
     }));
 
-    console.log('Processing post with pictures:', pictures);
+    //console.log('Processing post with pictures:', pictures);
 
-    console.log('Pictures array:', pictures);
+    //console.log('Pictures array:', pictures);
     return await this.postService.create(
       {
         ...createPostDto,

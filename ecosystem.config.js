@@ -6,7 +6,7 @@ module.exports = {
     instances: "max",
     exec_mode: "cluster",
     autorestart: true,
-    watch: false,
+    watch: true,
     max_memory_restart: "1G",
     env: {
       NODE_ENV: "production",
