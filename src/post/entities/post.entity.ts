@@ -22,19 +22,19 @@ export class PostEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   title: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'text', nullable: true })
   description: string;
 
-  @Column({ type: 'integer', nullable: false })
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: false })
   price: number;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   location: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   category: string;
 
   @ManyToOne(() => User, (user) => user.posts, {
@@ -43,7 +43,7 @@ export class PostEntity {
   @JoinColumn({ name: 'authorId' })
   author: User;
 
-  @Column()
+  @Column({ type: 'varchar', length: 36 })
   authorId: string;
 
   @OneToMany(() => Picture, (picture) => picture.post, {

@@ -7,9 +7,9 @@ export const getDatabaseConfig = (
   type: 'mysql',
   host: configService.get<string>('DB_HOST', 'localhost'),
   port: configService.get<number>('DB_PORT', 3306),
-  username: configService.get<string>('DB_USERNAME', 'root'),
-  password: configService.get<string>('DB_PASSWORD', 'password'),
-  database: configService.get<string>('DB_NAME', 'nestjs_db'),
+  username: configService.get<string>('DB_USERNAME'),
+  password: configService.get<string>('DB_PASSWORD'),
+  database: configService.get<string>('DB_NAME'),
   entities: [User],
   migrations: [__dirname + '/../migrations/*{.ts,.js}'],
   synchronize: false, // Always false in production

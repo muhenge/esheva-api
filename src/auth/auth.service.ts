@@ -7,13 +7,15 @@ import { v4 as uuidv4 } from 'uuid';
 import { CreateUserDto } from '../users/dto/createUser.dto';
 import { ProfileDto } from './dto/profile.dto';
 import { User } from '../users/entities/user.entity';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/forgot-password.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   async signup(data: CreateUserDto) {
     return await this.usersService.registerUser(data);
@@ -47,5 +49,21 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
       user,
     };
+  }
+
+  async changePassword(userId: string, changePasswordDto: ChangePasswordDto) {
+    return await this.usersService.changePassword(userId, changePasswordDto);
+  }
+
+  async forgotPassword(forgotPasswordDto: ForgotPasswordDto) {
+    return await this.usersService.generateResetCode(forgotPasswordDto.phoneNumber);
+  }
+
+  async resetPassword(resetPasswordDto: ResetPasswordDto) {
+    return await this.usersService.resetPassword(
+      resetPasswordDto.phoneNumber,
+      resetPasswordDto.resetCode,
+      resetPasswordDto.newPassword,
+    );
   }
 }

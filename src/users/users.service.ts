@@ -11,13 +11,15 @@ import { CreateUserDto } from './dto/createUser.dto';
 import { PaginationDto } from './dto/pagination.dto';
 import * as bcrypt from 'bcryptjs';
 import { PostEntity } from '../post/entities/post.entity';
+import { ChangePasswordDto } from '../auth/dto/change-password.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-  ) {}
+  ) { }
 
   registerUser = async (data: CreateUserDto) => {
     const existingPhone = await this.userRepository.findOne({
@@ -168,5 +170,130 @@ export class UsersService {
         totalPages: Math.ceil(totalPosts / limit),
       },
     };
+  }
+
+  async changePassword(userId: string, changePasswordDto: ChangePasswordDto): Promise<{ message: string }> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['id', 'password'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(
+      changePasswordDto.currentPassword,
+      user.password,
+    );
+
+    if (!isCurrentPasswordValid) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedNewPassword = await bcrypt.hash(changePasswordDto.newPassword, salt);
+
+    await this.userRepository.update(userId, {
+      password: hashedNewPassword,
+    });
+
+    return { message: 'Password changed successfully' };
+  }
+
+  async generateResetCode(phoneNumber: string): Promise<{ message: string }> {
+    const user = await this.userRepository.findOne({
+      where: { phoneNumber },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User with this phone number not found');
+    }
+
+    if (user.isBlocked || user.isDeleted) {
+      throw new UnauthorizedException('Account is not accessible');
+    }
+
+    // Generate 6-digit reset code
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetCodeExpiry = new Date();
+    resetCodeExpiry.setMinutes(resetCodeExpiry.getMinutes() + 15); // 15 minutes expiry
+
+    await this.userRepository.update(user.id, {
+      resetCode,
+      resetCodeExpiry,
+    });
+
+    // TODO: Send SMS with reset code
+    // For now, we'll just return success message
+    console.log(`Reset code for ${phoneNumber}: ${resetCode}`);
+
+    return { message: 'Reset code sent to your phone number' };
+  }
+
+  async resetPassword(phoneNumber: string, resetCode: string, newPassword: string): Promise<{ message: string }> {
+    const user = await this.userRepository.findOne({
+      where: { phoneNumber },
+      select: ['id', 'resetCode', 'resetCodeExpiry', 'isBlocked', 'isDeleted'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.isBlocked || user.isDeleted) {
+      throw new UnauthorizedException('Account is not accessible');
+    }
+
+    if (!user.resetCode || user.resetCode !== resetCode) {
+      throw new UnauthorizedException('Invalid reset code');
+    }
+
+    if (!user.resetCodeExpiry || new Date() > user.resetCodeExpiry) {
+      throw new UnauthorizedException('Reset code has expired');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    await this.userRepository.update(user.id, {
+      password: hashedPassword,
+      resetCode: undefined,
+      resetCodeExpiry: undefined,
+    });
+
+    return { message: 'Password reset successfully' };
+  }
+
+  async deleteAccount(userId: string, deleteAccountDto: DeleteAccountDto): Promise<{ message: string }> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['id', 'password', 'isDeleted'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.isDeleted) {
+      throw new BadRequestException('Account is already deleted');
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      deleteAccountDto.password,
+      user.password,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Password is incorrect');
+    }
+
+    // Soft delete - mark as deleted instead of actually removing
+    await this.userRepository.update(userId, {
+      isDeleted: true,
+      isActive: false,
+    });
+
+    return { message: 'Account deleted successfully' };
   }
 }

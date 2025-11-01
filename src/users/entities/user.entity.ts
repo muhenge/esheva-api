@@ -25,47 +25,53 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ unique: true, nullable: true })
+  @Column({ type: 'varchar', length: 255, unique: true, nullable: true })
   email: string;
 
-  @Column({ nullable: false })
+  @Column({ type: 'varchar', length: 100, nullable: false })
   firstName: string;
 
-  @Column({ nullable: false })
+  @Column({ type: 'varchar', length: 100, nullable: false })
   lastName: string;
 
-  @Column({ nullable: false, select: false })
+  @Column({ type: 'varchar', length: 255, nullable: false, select: false })
   password: string;
 
-  @Column({ default: true, nullable: true })
+  @Column({ type: 'boolean', default: true, nullable: true })
   isActive: boolean;
 
-  @Column({ default: false, nullable: true })
+  @Column({ type: 'boolean', default: false, nullable: true })
   isAdmin: boolean;
 
-  @Column({ default: false })
+  @Column({ type: 'boolean', default: false })
   isApproved: boolean;
 
-  @Column({ default: false, nullable: true })
+  @Column({ type: 'boolean', default: false, nullable: true })
   isBlocked: boolean;
 
-  @Column({ default: false, nullable: true })
+  @Column({ type: 'boolean', default: false, nullable: true })
   isDeleted: boolean;
 
-  @Column({ unique: true, nullable: false })  // unique: true is enough
+  @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
   username: string;
 
-  @Column({ unique: true, nullable: false })  // unique: true is enough
+  @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
   slug: string;
 
-  @Column({ nullable: false })
+  @Column({ type: 'varchar', length: 20, nullable: false })
   phoneNumber: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   profileImage: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   jti: string;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  resetCode: string;
+
+  @Column({ type: 'datetime', nullable: true })
+  resetCodeExpiry: Date;
 
   @CreateDateColumn()
   createdAt: Date;

@@ -12,7 +12,7 @@ export class Picture {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   url: string;
 
   @ManyToOne(() => PostEntity, (post) => post.pictures, {
@@ -21,6 +21,6 @@ export class Picture {
   @JoinColumn({ name: 'postId' })
   post: PostEntity;
 
-  @Column()
+  @Column({ type: 'varchar', length: 36 })
   postId: string;
 }

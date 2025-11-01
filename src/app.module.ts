@@ -16,7 +16,7 @@ import { configureCloudinary } from './config/cloudinary.config';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: ['.env', 'src/.env'],
       expandVariables: true,
     }),
     TypeOrmModule.forRootAsync({
@@ -25,7 +25,7 @@ import { configureCloudinary } from './config/cloudinary.config';
         ...getDatabaseConfig(configService),
         entities: [User, PostEntity, Picture],
         autoLoadEntities: true,
-        synchronize: configService.get('NODE_ENV') === 'development', // Auto-sync only in dev
+        synchronize: configService.get('NODE_ENV') === 'development',
       }),
       inject: [ConfigService],
     }),
@@ -44,4 +44,4 @@ import { configureCloudinary } from './config/cloudinary.config';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }
