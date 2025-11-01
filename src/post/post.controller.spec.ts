@@ -8,7 +8,12 @@ describe('PostController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PostController],
-      providers: [PostService],
+      providers: [
+        {
+          provide: PostService,
+          useValue: {},
+        },
+      ],
     }).compile();
 
     controller = module.get<PostController>(PostController);

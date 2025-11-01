@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/createUser.dto';
 import { UsersService } from './users.service';
-import { JwtGuard } from 'src/auth/guards';
+import { JwtGuard } from '../auth/guards/auth.guard';
 import { PaginationDto } from './dto/pagination.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { Request } from 'express';

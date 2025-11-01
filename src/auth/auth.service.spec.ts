@@ -1,18 +1,123 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
+import { UsersService } from '../users/users.service';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { User } from '../users/entities/user.entity';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AuthService', () => {
-  let service: AuthService;
+  let authService: AuthService;
+  let usersService: UsersService;
+  let jwtService: JwtService;
+  let configService: ConfigService;
+
+  const mockUser: Partial<User> = {
+    id: 'some-uuid',
+    phoneNumber: '+250788123456',
+    password: 'hashed-password',
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [AuthService],
+      providers: [
+        AuthService,
+        {
+          provide: UsersService,
+          useValue: {
+            validateUser: jest.fn(),
+            setCurrentRefreshToken: jest.fn(),
+          },
+        },
+        {
+          provide: JwtService,
+          useValue: {
+            sign: jest.fn(),
+          },
+        },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
-    service = module.get<AuthService>(AuthService);
+    authService = module.get<AuthService>(AuthService);
+    usersService = module.get<UsersService>(UsersService);
+    jwtService = module.get<JwtService>(JwtService);
+    configService = module.get<ConfigService>(ConfigService);
   });
 
   it('should be defined', () => {
-    expect(service).toBeDefined();
+    expect(authService).toBeDefined();
+  });
+
+  describe('login', () => {
+    it('should return access and refresh tokens on successful login', async () => {
+      const loginDto = { phoneNumber: '+250788123456', password: 'password' };
+      jest.spyOn(usersService, 'validateUser').mockResolvedValue(mockUser);
+      jest.spyOn(jwtService, 'sign').mockReturnValue('some-token');
+      jest.spyOn(configService, 'get').mockReturnValue('3600');
+
+      const result = await authService.login(loginDto);
+
+      expect(usersService.validateUser).toHaveBeenCalledWith(loginDto.phoneNumber, loginDto.password);
+      expect(result).toHaveProperty('accessTokenCookie');
+      expect(result).toHaveProperty('refreshTokenCookie');
+      expect(result.user).toEqual(mockUser);
+    });
+
+    it('should throw UnauthorizedException on failed login', async () => {
+      const loginDto = { phoneNumber: '+250788123456', password: 'wrong-password' };
+      jest.spyOn(usersService, 'validateUser').mockResolvedValue(undefined as any);
+
+      await expect(authService.login(loginDto)).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe('getNewAccessAndRefreshToken', () => {
+    it('should return new access and refresh tokens', async () => {
+      const userId = 'some-uuid';
+      jest.spyOn(jwtService, 'sign').mockReturnValue('some-new-token');
+      jest.spyOn(configService, 'get').mockReturnValue('3600');
+
+      const result = await authService.getNewAccessAndRefreshToken(userId);
+
+      expect(result).toHaveProperty('accessTokenCookie');
+      expect(result).toHaveProperty('refreshTokenCookie');
+    });
+  });
+
+  describe('getCookieWithJwtAccessToken', () => {
+    it('should return a valid access token cookie string', async () => {
+      const userId = 'some-uuid';
+      jest.spyOn(jwtService, 'sign').mockReturnValue('some-access-token');
+      jest.spyOn(configService, 'get').mockReturnValue('3600');
+
+      const result = await authService.getCookieWithJwtAccessToken(userId);
+
+      expect(result).toContain('Authentication=some-access-token');
+      expect(result).toContain('HttpOnly');
+      expect(result).toContain('Path=/');
+      expect(result).toContain('Max-Age=3600');
+    });
+  });
+
+  describe('getCookieWithJwtRefreshToken', () => {
+    it('should return a valid refresh token cookie string', async () => {
+      const userId = 'some-uuid';
+      jest.spyOn(jwtService, 'sign').mockReturnValue('some-refresh-token');
+      jest.spyOn(configService, 'get').mockReturnValue('604800');
+
+      const result = await authService.getCookieWithJwtRefreshToken(userId);
+
+      expect(usersService.setCurrentRefreshToken).toHaveBeenCalledWith('some-refresh-token', userId);
+      expect(result).toContain('Refresh=some-refresh-token');
+      expect(result).toContain('HttpOnly');
+      expect(result).toContain('Path=/');
+      expect(result).toContain('Max-Age=604800');
+    });
   });
 });

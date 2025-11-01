@@ -1,18 +1,130 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { UsersService } from '../users/users.service';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { JwtGuard } from './guards/auth.guard';
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { Response } from 'express';
 
 describe('AuthController', () => {
-  let controller: AuthController;
+  let authController: AuthController;
+  let authService: AuthService;
+
+  const mockUser = {
+    id: 'some-uuid',
+    phoneNumber: '+250788123456',
+  };
+
+  let usersService: UsersService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-    }).compile();
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            login: jest.fn(),
+            getNewAccessAndRefreshToken: jest.fn(),
+          },
+        },
+        {
+          provide: UsersService,
+          useValue: {
+            setCurrentRefreshToken: jest.fn(),
+            findById: jest.fn(),
+          },
+        },
+        JwtService,
+        ConfigService,
+      ],
+    })
+      .overrideGuard(JwtGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.user = { sub: mockUser.id };
+          return true;
+        },
+      })
+      .overrideGuard(JwtRefreshGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.user = { sub: mockUser.id };
+          return true;
+        },
+      })
+      .compile();
 
-    controller = module.get<AuthController>(AuthController);
+    authController = module.get<AuthController>(AuthController);
+    authService = module.get<AuthService>(AuthService);
+    usersService = module.get<UsersService>(UsersService);
   });
 
   it('should be defined', () => {
-    expect(controller).toBeDefined();
+    expect(authController).toBeDefined();
+  });
+
+  describe('signin', () => {
+    it('should set cookies and return user on successful login', async () => {
+      const loginDto = { phoneNumber: '+250788123456', password: 'password' };
+      const res = { setHeader: jest.fn() } as unknown as Response;
+      const loginResult = {
+        accessTokenCookie: 'access-cookie',
+        refreshTokenCookie: 'refresh-cookie',
+        user: mockUser,
+      };
+      jest.spyOn(authService, 'login').mockResolvedValue(loginResult as any);
+
+      const result = await authController.login(loginDto, res);
+
+      expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', ['access-cookie', 'refresh-cookie']);
+      expect(result).toEqual({ message: 'Logged in successfully', user: mockUser });
+    });
+  });
+
+  describe('refresh', () => {
+    it('should set new cookies on successful refresh', async () => {
+      const req = { user: { sub: mockUser.id } };
+      const res = { setHeader: jest.fn() } as unknown as Response;
+      const refreshResult = {
+        accessTokenCookie: 'new-access-cookie',
+        refreshTokenCookie: 'new-refresh-cookie',
+      };
+      jest.spyOn(authService, 'getNewAccessAndRefreshToken').mockResolvedValue(refreshResult);
+
+      const result = await authController.refresh(req, res);
+
+      expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', ['new-access-cookie', 'new-refresh-cookie']);
+      expect(result).toEqual({ message: 'Token refreshed successfully' });
+    });
+  });
+
+  describe('logout', () => {
+    it('should clear cookies and return success message', async () => {
+      const req = { user: { sub: mockUser.id } };
+      const res = { clearCookie: jest.fn() } as unknown as Response;
+
+      const result = await authController.logout(req, res);
+
+      expect(res.clearCookie).toHaveBeenCalledWith('Authentication');
+      expect(res.clearCookie).toHaveBeenCalledWith('Refresh');
+      expect(result).toEqual({ message: 'Logout successful' });
+    });
+  });
+
+  describe('profile', () => {
+    it('should return user profile', async () => {
+      const req = { user: { sub: mockUser.id } };
+      jest.spyOn(usersService, 'findById').mockResolvedValue(mockUser as any);
+
+      const result = await authController.profile(req);
+
+      expect(result).toEqual(mockUser);
+    });
   });
 });
