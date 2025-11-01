@@ -10,24 +10,55 @@ import { User } from '../users/entities/user.entity';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/forgot-password.dto';
 
+import { ConfigService } from '@nestjs/config';
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-  ) { }
+    private readonly configService: ConfigService,
+  ) {}
 
   async signup(data: CreateUserDto) {
     return await this.usersService.registerUser(data);
   }
 
-  // async validateUser(phone: string, password: string) {
-  //   const user = await this.usersService.findByPhone(phone);
-  //   if (user && (await bcrypt.compare(password, user.password))) {
-  //     return user;
-  //   }
-  //   throw new UnauthorizedException('Nta mwirondoro wawe wabonetse');
-  // }
+  async getCookieWithJwtAccessToken(userId: string) {
+    const payload = { sub: userId };
+    const token = this.jwtService.sign(payload, {
+      secret: this.configService.get('JWT_SECRET'),
+      expiresIn: `${this.configService.get(
+        'JWT_EXPIRATION_TIME',
+      )}s`,
+    });
+    return `Authentication=${token}; HttpOnly; Path=/; Max-Age=${this.configService.get(
+      'JWT_EXPIRATION_TIME',
+    )}`;
+  }
+
+  async getCookieWithJwtRefreshToken(userId: string) {
+    const payload = { sub: userId };
+    const token = this.jwtService.sign(payload, {
+      secret: this.configService.get('JWT_REFRESH_SECRET'),
+      expiresIn: `${this.configService.get(
+        'JWT_REFRESH_EXPIRATION_TIME',
+      )}s`,
+    });
+    await this.usersService.setCurrentRefreshToken(token, userId);
+    return `Refresh=${token}; HttpOnly; Path=/; Max-Age=${this.configService.get(
+      'JWT_REFRESH_EXPIRATION_TIME',
+    )}`;
+  }
+
+  async getNewAccessAndRefreshToken(userId: string) {
+    const accessTokenCookie = await this.getCookieWithJwtAccessToken(userId);
+    const refreshTokenCookie = await this.getCookieWithJwtRefreshToken(userId);
+    return {
+      accessTokenCookie,
+      refreshTokenCookie,
+    };
+  }
 
   async login(loginDto: LoginDto) {
     const user = await this.usersService.validateUser(
@@ -35,18 +66,16 @@ export class AuthService {
       loginDto.password,
     );
 
-    if (!user) {
-      throw new Error('Invalid credentials');
+    if (!user || !user.id) {
+      throw new UnauthorizedException('Invalid credentials');
     }
 
-    const payload = {
-      sub: user.id,
-      phoneNumber: user.phoneNumber,
-      firstName: user.firstName,
-    };
+    const accessTokenCookie = await this.getCookieWithJwtAccessToken(user.id);
+    const refreshTokenCookie = await this.getCookieWithJwtRefreshToken(user.id);
 
     return {
-      access_token: this.jwtService.sign(payload),
+      accessTokenCookie,
+      refreshTokenCookie,
       user,
     };
   }

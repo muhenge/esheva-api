@@ -65,7 +65,7 @@ export class User {
   profileImage: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  jti: string;
+  refreshToken: string | null;
 
   @Column({ type: 'varchar', length: 10, nullable: true })
   resetCode: string;

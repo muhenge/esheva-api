@@ -10,6 +10,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt/jwt.strategy';
 import { LocalStrategy } from './local/local.strategy';
 
+import { JwtRefreshStrategy } from './jwt/jwt-refresh.strategy';
+
 @Module({
   imports: [
     ConfigModule,
@@ -18,16 +20,15 @@ import { LocalStrategy } from './local/local.strategy';
       defaultStrategy: 'jwt',
       property: 'user',
     }),
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '7d' },
-      }),
-    }),
+    JwtModule.register({}),
   ],
-  providers: [AuthService, UsersService, JwtStrategy, LocalStrategy],
+  providers: [
+    AuthService,
+    UsersService,
+    JwtStrategy,
+    LocalStrategy,
+    JwtRefreshStrategy,
+  ],
   controllers: [AuthController],
 })
 export class AuthModule {}

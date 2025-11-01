@@ -265,6 +265,30 @@ export class UsersService {
     return { message: 'Password reset successfully' };
   }
 
+  async setCurrentRefreshToken(refreshToken: string | null, userId: string) {
+    let hashedRefreshToken: string | null = null;
+    if (refreshToken) {
+      const salt = await bcrypt.genSalt(10);
+      hashedRefreshToken = await bcrypt.hash(refreshToken, salt);
+    }
+    await this.userRepository.update(userId, {
+      refreshToken: hashedRefreshToken,
+    });
+  }
+
+  async getUserIfRefreshTokenMatches(refreshToken: string, userId: string) {
+    const user = await this.findById(userId);
+
+    const isRefreshTokenMatching = await bcrypt.compare(
+      refreshToken,
+      user.refreshToken || '',
+    );
+
+    if (isRefreshTokenMatching) {
+      return user;
+    }
+  }
+
   async deleteAccount(userId: string, deleteAccountDto: DeleteAccountDto): Promise<{ message: string }> {
     const user = await this.userRepository.findOne({
       where: { id: userId },

@@ -27,6 +27,8 @@ import {
   ApiSecurity,
 } from '@nestjs/swagger';
 
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
+
 @ApiTags('auth')
 @ApiSecurity('api-key')
 @Controller('auth')
@@ -34,7 +36,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly usersService: UsersService,
-  ) { }
+  ) {}
 
   @Post('signup')
   @ApiOperation({ summary: 'Register a new user' })
@@ -89,32 +91,35 @@ export class AuthController {
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { access_token, user } = await this.authService.login(loginDto);
+    const { accessTokenCookie, refreshTokenCookie, user } = await this.authService.login(loginDto);
 
-    const cookieOptions = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      path: '/',
-    };
-
-    console.log('Setting cookie with options:', cookieOptions);
-    console.log('Token length:', access_token?.length);
-
-    res.cookie('jwt', access_token, cookieOptions);
+    res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
 
     return {
       message: 'Logged in successfully',
       user,
-      // Include token in response for debugging (remove in production)
-      debug: {
-        tokenSet: !!access_token,
-        cookieOptions
-      }
     };
   }
 
+  @UseGuards(JwtRefreshGuard)
+  @Get('refresh')
+  @ApiOperation({ summary: 'Refresh token' })
+  @ApiResponse({
+    status: 200,
+    description: 'Token refreshed successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async refresh(@Req() req, @Res({ passthrough: true }) res: Response) {
+    const { accessTokenCookie, refreshTokenCookie } = await this.authService.getNewAccessAndRefreshToken(req.user.sub);
+
+    res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
+
+    return {
+      message: 'Token refreshed successfully',
+    };
+  }
+
+  @UseGuards(JwtGuard)
   @Delete('logout')
   @ApiOperation({ summary: 'Logout user' })
   @ApiResponse({
@@ -126,14 +131,23 @@ export class AuthController {
       },
     },
   })
-  logout(@Res({ passthrough: true }) response: Response) {
-    console.log('response ------------>', response);
-    response.clearCookie('jwt', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-    });
+  async logout(@Req() req, @Res({ passthrough: true }) res: Response) {
+    await this.usersService.setCurrentRefreshToken(null, req.user.sub);
+    res.clearCookie('Authentication');
+    res.clearCookie('Refresh');
     return { message: 'Logout successful' };
+  }
+
+  @UseGuards(JwtGuard)
+  @Get('profile')
+  @ApiOperation({ summary: 'Get user profile' })
+  @ApiResponse({
+    status: 200,
+    description: 'User profile retrieved successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async profile(@Req() req) {
+    return await this.usersService.findById(req.user.sub);
   }
 
   @Put('change-password')
