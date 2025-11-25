@@ -15,7 +15,11 @@ async function bootstrap() {
   app.use(helmet());
   app.use((req: any, res: any, next: any) => {
     // Skip API key validation for Swagger documentation routes
-    if (req.path.startsWith('/api/docs') || req.path.includes('swagger') || req.path.includes('api-docs')) {
+    if (
+      req.path.startsWith('/api/docs') ||
+      req.path.includes('swagger') ||
+      req.path.includes('api-docs')
+    ) {
       return next();
     }
 
