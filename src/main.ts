@@ -5,7 +5,7 @@ import helmet from 'helmet';
 
 import { ValidationPipe } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
-import * as cookieParser from 'cookie-parser';
+import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
@@ -25,7 +25,7 @@ async function bootstrap() {
 
     const apiKey = req.headers['x-api-key'];
     const expectedKey = configService.get('API_KEY');
-    console.log('Header:', apiKey, 'Expected:', expectedKey);
+
     if (apiKey !== expectedKey) {
       return res.status(401).send('Unauthorized');
     }
