@@ -25,7 +25,7 @@ async function bootstrap() {
 
     const apiKey = req.headers['x-api-key'];
     const expectedKey = configService.get('API_KEY');
-
+    console.log('Header:', apiKey, 'Expected:', expectedKey);
     if (apiKey !== expectedKey) {
       return res.status(401).send('Unauthorized');
     }
@@ -55,7 +55,9 @@ async function bootstrap() {
   // Swagger Configuration
   const config = new DocumentBuilder()
     .setTitle('Esheva API')
-    .setDescription('The Esheva API documentation - A marketplace platform for buying and selling products')
+    .setDescription(
+      'The Esheva API documentation - A marketplace platform for buying and selling products',
+    )
     .setVersion('1.0')
     .addTag('auth', 'Authentication endpoints')
     .addTag('users', 'User management endpoints')
@@ -96,9 +98,10 @@ async function bootstrap() {
   });
 
   const logger = new Logger('Main');
-  await app.init();
-  return app.getHttpAdapter().getInstance();
+
+  await app.listen(8090);
+
+  logger.log(`Application is running on: ${await app.getUrl()}`);
 }
 
-// bootstrap();
-export default bootstrap();
+bootstrap();
