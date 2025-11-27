@@ -96,9 +96,9 @@ async function bootstrap() {
   });
 
   const logger = new Logger('Main');
-  await app.listen(8090);
-
-  logger.log(`Application is running on: ${await app.getUrl()}`);
+  await app.init();
+  return app.getHttpAdapter().getInstance();
 }
 
-bootstrap();
+// bootstrap();
+export default bootstrap();
