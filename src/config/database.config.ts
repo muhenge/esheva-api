@@ -1,25 +1,55 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { User } from '../users/entities/user.entity';
-export const getDatabaseConfig = (
-  configService: ConfigService,
-): TypeOrmModuleOptions => ({
-  type: 'mysql',
-  host: configService.get<string>('DB_HOST', 'localhost'),
-  port: configService.get<number>('DB_PORT', 3306),
-  username: configService.get<string>('DB_USERNAME'),
-  password: configService.get<string>('DB_PASSWORD'),
-  database: configService.get<string>('DB_NAME'),
-  entities: [User],
-  migrations: [__dirname + '/../migrations/*{.ts,.js}'],
-  synchronize: false, // Always false in production
-  migrationsRun: false, // Set to false to control migrations manually
-  logging: configService.get<string>('NODE_ENV') === 'development',
-  ssl:
-    configService.get<string>('NODE_ENV') === 'production'
-      ? { rejectUnauthorized: false }
-      : false,
-  timezone: 'Z',
-  charset: 'utf8mb4',
-  maxQueryExecutionTime: 1000, // Log queries taking longer than 1 second
+import { DataSource, DataSourceOptions } from 'typeorm';
+import { config } from 'dotenv';
+
+// Load environment variables for TypeORM CLI
+config();
+
+const isProduction = process.env.NODE_ENV === 'production';
+
+// This function is used by NestJS
+const getDatabaseConfig = (
+  configService?: ConfigService,
+): TypeOrmModuleOptions => {
+  const getEnv = (key: string, defaultValue?: any) => {
+    return configService
+      ? configService.get(key, defaultValue)
+      : process.env[key] || defaultValue;
+  };
+
+  return {
+    type: 'postgres',
+    host: getEnv('DB_HOST', 'localhost'),
+    port: parseInt(getEnv('DB_PORT', '5432'), 10),
+    username: getEnv('DB_USERNAME'),
+    password: getEnv('DB_PASSWORD'),
+    database: getEnv('DB_NAME'),
+    entities: [__dirname + '/../**/*.entity{.ts,.js}'],
+    migrations: [__dirname + '/../migrations/*{.ts,.js}'],
+    synchronize: false,
+    migrationsRun: false,
+    logging: !isProduction,
+    ssl: isProduction ? { rejectUnauthorized: false } : false,
+    extra: {
+      max: 20,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 30000,
+      ...(isProduction ? { ssl: { rejectUnauthorized: false } } : {}),
+    },
+  };
+};
+
+// Export for NestJS
+const databaseConfig = (configService: ConfigService) => ({
+  ...getDatabaseConfig(configService),
+  autoLoadEntities: true,
+  synchronize: process.env.NODE_ENV === 'development',
 });
+
+// Export for TypeORM CLI
+export const AppDataSource = new DataSource({
+  ...(getDatabaseConfig() as DataSourceOptions),
+});
+
+export { databaseConfig, getDatabaseConfig };

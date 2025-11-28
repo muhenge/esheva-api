@@ -1,3 +1,4 @@
+// src/post/entities/post.entity.ts
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -43,7 +44,7 @@ export class PostEntity {
   @JoinColumn({ name: 'authorId' })
   author: User;
 
-  @Column({ type: 'varchar', length: 36 })
+  @Column({ type: 'uuid' }) // Changed from varchar to uuid
   authorId: string;
 
   @OneToMany(() => Picture, (picture) => picture.post, {
@@ -57,16 +58,17 @@ export class PostEntity {
   @Column({
     type: 'enum',
     enum: PostStatus,
+    enumName: 'post_status_enum', // Add enum name for PostgreSQL
     default: PostStatus.AVAILABLE,
   })
   status: PostStatus;
 
-  @Column({ type: 'timestamp', nullable: true })
+  @Column({ type: 'timestamp with time zone', nullable: true }) // Changed to timestamp with time zone
   soldOutAt?: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamp with time zone' }) // Added explicit type
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamp with time zone' }) // Added explicit type
   updatedAt: Date;
 }

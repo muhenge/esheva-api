@@ -1,3 +1,4 @@
+// src/post/entities/picture.entity.ts
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -21,6 +22,6 @@ export class Picture {
   @JoinColumn({ name: 'postId' })
   post: PostEntity;
 
-  @Column({ type: 'varchar', length: 36 })
+  @Column({ type: 'uuid' }) // Changed from varchar to uuid
   postId: string;
 }

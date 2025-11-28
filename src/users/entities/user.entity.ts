@@ -1,3 +1,4 @@
+// src/users/entities/user.entity.ts
 import {
   Entity,
   Column,
@@ -37,19 +38,19 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: false, select: false })
   password: string;
 
-  @Column({ type: 'boolean', default: true, nullable: true })
+  @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @Column({ type: 'boolean', default: false, nullable: true })
+  @Column({ type: 'boolean', default: false })
   isAdmin: boolean;
 
   @Column({ type: 'boolean', default: false })
   isApproved: boolean;
 
-  @Column({ type: 'boolean', default: false, nullable: true })
+  @Column({ type: 'boolean', default: false })
   isBlocked: boolean;
 
-  @Column({ type: 'boolean', default: false, nullable: true })
+  @Column({ type: 'boolean', default: false })
   isDeleted: boolean;
 
   @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
@@ -64,19 +65,19 @@ export class User {
   @Column({ type: 'varchar', length: 500, nullable: true })
   profileImage: string;
 
-  @Column({ type: 'varchar', length: 255, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
   refreshToken: string | null;
 
-  @Column({ type: 'varchar', length: 10, nullable: true })
+  @Column({ type: 'varchar', length: 10, nullable: true, select: false })
   resetCode: string;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: 'timestamp with time zone', nullable: true })
   resetCodeExpiry: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamp with time zone' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamp with time zone' })
   updatedAt: Date;
 
   @OneToMany(() => PostEntity, (post) => post.author, {
@@ -88,6 +89,7 @@ export class User {
   @Column({
     type: 'enum',
     enum: UserRole,
+    enumName: 'user_role_enum', // Add enum name for PostgreSQL
     default: UserRole.SELLER,
   })
   role: UserRole;
@@ -95,9 +97,8 @@ export class User {
   @BeforeInsert()
   @BeforeUpdate()
   async prepareUserData(): Promise<void> {
-    // Lowercase email
     if (this.email) {
-      this.email = this.email.toLowerCase();
+      this.email = this.email.toLowerCase().trim();
     }
 
     if (!this.username) {
@@ -125,17 +126,14 @@ export class User {
     return `${first}${last}${random}`;
   }
 
-  /**
-   * Convert text to URL-friendly slug
-   */
   static slugify(text: string): string {
     return text
       ?.toString()
       .toLowerCase()
-      .replace(/\s+/g, '-') // Replace spaces with -
-      .replace(/[^\w-]+/g, '') // Remove non-word chars
-      .replace(/--+/g, '-') // Replace multiple - with single -
-      .replace(/^-+/, '') // Trim - from start
-      .replace(/-+$/, ''); // Trim - from end
+      .replace(/\s+/g, '-')
+      .replace(/[^\w-]+/g, '')
+      .replace(/--+/g, '-')
+      .replace(/^-+/, '')
+      .replace(/-+$/, '');
   }
 }

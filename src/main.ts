@@ -5,7 +5,8 @@ import helmet from 'helmet';
 
 import { ValidationPipe } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
-import cookieParser from 'cookie-parser';
+// @ts-ignore - Using require for better compatibility with cookie-parser
+const cookieParser = require('cookie-parser');
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
@@ -47,7 +48,7 @@ async function bootstrap() {
   // app.useStaticAssets(join(__dirname, '..', 'uploads'), {
   //   prefix: '/uploads/',
   // });
-  app.use(cookieParser());
+  app.use(cookieParser()); // Using cookie-parser middleware
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
   );
