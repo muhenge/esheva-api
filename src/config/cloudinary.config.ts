@@ -1,7 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import type { UploadApiResponse } from 'cloudinary';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
-import multer from 'multer';
 
 type CloudinaryUploadOptions = {
   folder: string;
