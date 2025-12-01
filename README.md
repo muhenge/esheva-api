@@ -35,7 +35,7 @@ Before you begin, ensure you have met the following requirements:
 
 *   Node.js (v18 or higher)
 *   npm (v8 or higher)
-*   MySQL or PostgreSQL database
+*   PostgreSQL database (the repo is configured for Postgres)
 *   Docker and Docker Compose (optional, for containerized setup)
 
 ### Installation
@@ -58,7 +58,7 @@ Create a `.env` file in the root of the project based on the `.env.example` file
 cp .env.example .env
 ```
 
-Edit the `.env` file and fill in the appropriate values for your database, JWT secrets, and Cloudinary credentials.
+Edit the `.env` file and fill in the appropriate values for your database (DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD, DB_NAME), JWT secrets, and Cloudinary credentials.
 
 ### Running the Application
 

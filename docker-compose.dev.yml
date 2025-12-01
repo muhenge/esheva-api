@@ -1,4 +1,3 @@
-version: '3.8'
 services:
   api-dev:
     build:
@@ -8,6 +7,13 @@ services:
       - '8090:8090'
     env_file:
       - .env
+    environment:
+      # default to the docker service name - can be overridden in .env
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      DB_NAME: ${DB_NAME:-esheva_api}
     volumes:
       - .:/usr/src/app
       - /usr/src/app/node_modules
@@ -15,14 +21,22 @@ services:
     depends_on:
       - db
   db:
-    image: mysql:8
+    # switched to postgres for the app (codebase uses postgres)
+    image: postgres:15-alpine
     ports:
-      - '3307:3306'
+      # host:container -> choose a non-default host port to avoid collisions
+      - '5433:5432'
     environment:
-      MYSQL_ROOT_PASSWORD: password
-      MYSQL_DATABASE: esheva_api
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: esheva_api
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d esheva_api"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
-      - mysql-data:/var/lib/mysql
+      - postgres-data:/var/lib/postgresql/data
 
 volumes:
-  mysql-data:
+  postgres-data:
