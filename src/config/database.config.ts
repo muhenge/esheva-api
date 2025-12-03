@@ -18,6 +18,8 @@ const getDatabaseConfig = (
       : process.env[key] || defaultValue;
   };
 
+  const useSSL = getEnv('DB_SSL', 'false') === 'true' || isProduction;
+
   return {
     type: 'postgres',
     host: getEnv('DB_HOST', 'localhost'),
@@ -30,12 +32,12 @@ const getDatabaseConfig = (
     synchronize: false,
     migrationsRun: false,
     logging: !isProduction,
-    ssl: isProduction ? { rejectUnauthorized: false } : false,
+    ssl: useSSL ? { rejectUnauthorized: false } : false,
     extra: {
       max: 20,
       connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 30000,
-      ...(isProduction ? { ssl: { rejectUnauthorized: false } } : {}),
+      ...(useSSL ? { ssl: { rejectUnauthorized: false } } : {}),
     },
   };
 };
