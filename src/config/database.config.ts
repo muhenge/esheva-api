@@ -34,9 +34,11 @@ const getDatabaseConfig = (
     logging: !isProduction,
     ssl: useSSL ? { rejectUnauthorized: false } : false,
     extra: {
-      max: 20,
-      connectionTimeoutMillis: 5000,
-      idleTimeoutMillis: 30000,
+      max: 10,
+      connectionTimeoutMillis: 30000,
+      idleTimeoutMillis: 60000,
+      query_timeout: 30000,
+      statement_timeout: 30000,
       ...(useSSL ? { ssl: { rejectUnauthorized: false } } : {}),
     },
   };

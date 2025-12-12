@@ -57,10 +57,41 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('Esheva API')
     .setDescription(
-      'The Esheva API documentation - A marketplace platform for buying and selling products',
+      `The Esheva API documentation - A marketplace platform for buying and selling products
+      
+## Authentication Methods
+
+### 1. Traditional Authentication
+- **Sign up**: Create account with phone number and password
+- **Sign in**: Login with phone number and password
+- **JWT Tokens**: Access and refresh tokens stored in HTTP-only cookies
+
+### 2. OAuth Authentication (Social Login)
+Supports authentication via:
+- **Google**: Sign in with Google account
+- **Microsoft**: Sign in with Microsoft/Azure AD account  
+- **Apple**: Sign in with Apple ID
+
+#### OAuth Flow:
+1. User clicks OAuth login button in frontend
+2. Frontend redirects to: \`/api/auth/{provider}\` (google/microsoft/apple)
+3. User authenticates with OAuth provider
+4. Provider redirects to callback URL
+5. Backend creates/links user account and sets JWT tokens
+6. User is redirected to frontend success page
+
+#### OAuth Features:
+- Auto-creates user account if email doesn't exist
+- Links OAuth account to existing user if email matches
+- No password required for OAuth users
+- OAuth users are auto-approved
+
+### API Key
+All endpoints (except Swagger docs) require an API key in the \`x-api-key\` header.
+      `,
     )
     .setVersion('1.0')
-    .addTag('auth', 'Authentication endpoints')
+    .addTag('auth', 'Authentication endpoints - Traditional and OAuth (Google, Microsoft, Apple)')
     .addTag('users', 'User management endpoints')
     .addTag('posts', 'Product/Post management endpoints')
     .addBearerAuth(

@@ -1,7 +1,8 @@
 import { v2 as cloudinary } from 'cloudinary';
 import type { UploadApiResponse } from 'cloudinary';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
-import multer from 'multer';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const multer = require('multer');
 
 type CloudinaryUploadOptions = {
   folder: string;

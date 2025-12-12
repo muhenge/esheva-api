@@ -95,4 +95,48 @@ export class AuthService {
       resetPasswordDto.newPassword,
     );
   }
+
+  async validateOAuthUser(oauthUser: any) {
+    const { email, oauthProvider, oauthId, firstName, lastName, profileImage } = oauthUser;
+    
+    // Check if user exists with this OAuth provider
+    let user = await this.usersService.findByOAuth(oauthProvider, oauthId);
+    
+    if (!user && email) {
+      // Check if user exists with this email
+      user = await this.usersService.findByEmail(email);
+      
+      if (user) {
+        // Link OAuth account to existing user
+        user = await this.usersService.linkOAuthAccount(user.id, oauthProvider, oauthId);
+      } else {
+        // Create new user
+        user = await this.usersService.createOAuthUser({
+          email,
+          firstName,
+          lastName,
+          profileImage,
+          oauthProvider,
+          oauthId,
+        });
+      }
+    }
+    
+    return user;
+  }
+
+  async oauthLogin(user: any) {
+    if (!user || !user.id) {
+      throw new UnauthorizedException('OAuth authentication failed');
+    }
+
+    const accessTokenCookie = await this.getCookieWithJwtAccessToken(user.id);
+    const refreshTokenCookie = await this.getCookieWithJwtRefreshToken(user.id);
+
+    return {
+      accessTokenCookie,
+      refreshTokenCookie,
+      user,
+    };
+  }
 }

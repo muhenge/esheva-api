@@ -30,11 +30,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload): Promise<JwtPayload> {
+  async validate(payload: JwtPayload): Promise<any> {
     const user = await this.usersService.findById(payload.sub);
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
-    return payload;
+    // Return user object with id for easy access
+    return { 
+      sub: payload.sub,
+      id: payload.sub,
+      ...user 
+    };
   }
 }

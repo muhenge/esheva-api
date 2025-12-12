@@ -4,10 +4,11 @@ import {
   UnauthorizedException,
   NotFoundException,
 } from '@nestjs/common';
-import { User } from './entities/user.entity';
+import { User, AccountType } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/createUser.dto';
+import { RegisterDto } from './dto/register.dto';
 import { PaginationDto } from './dto/pagination.dto';
 import * as bcrypt from 'bcryptjs';
 import { PostEntity } from '../post/entities/post.entity';
@@ -19,7 +20,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-  ) { }
+  ) {}
 
   registerUser = async (data: CreateUserDto) => {
     const existingPhone = await this.userRepository.findOne({
@@ -59,6 +60,163 @@ export class UsersService {
         isApproved: savedUser.isApproved,
       },
     };
+  };
+
+  registerUserSimple = async (registerData: RegisterDto) => {
+    const { accountType } = registerData;
+
+    // Validate required fields based on account type
+    if (accountType === AccountType.INDIVIDUAL) {
+      if (!registerData.phoneNumber) {
+        throw new BadRequestException('Phone number is required for individual accounts.');
+      }
+    } else if (accountType === AccountType.SHOP) {
+      if (!registerData.shopName) {
+        throw new BadRequestException('Shop name is required for shop accounts.');
+      }
+      if (!registerData.shopAddress) {
+        throw new BadRequestException('Shop address is required for shop accounts.');
+      }
+      if (!registerData.shopPhone) {
+        throw new BadRequestException('Shop phone is required for shop accounts.');
+      }
+    }
+
+    // Check for existing phone numbers
+    const phoneToCheck = accountType === AccountType.SHOP ? registerData.shopPhone : registerData.phoneNumber;
+    if (phoneToCheck) {
+      const existingPhone = await this.userRepository.findOne({
+        where: [
+          { phoneNumber: phoneToCheck },
+          { shopPhone: phoneToCheck },
+        ],
+      });
+
+      if (existingPhone) {
+        throw new BadRequestException('Phone number already registered.');
+      }
+    }
+
+    // Check owner phone for shop accounts
+    if (accountType === AccountType.SHOP && registerData.ownerPhone) {
+      const existingOwnerPhone = await this.userRepository.findOne({
+        where: [
+          { phoneNumber: registerData.ownerPhone },
+          { shopPhone: registerData.ownerPhone },
+        ],
+      });
+
+      if (existingOwnerPhone) {
+        throw new BadRequestException('Owner phone number already registered.');
+      }
+    }
+
+    // Check for existing emails
+    if (registerData.email) {
+      const existingEmail = await this.userRepository.findOne({
+        where: [
+          { email: registerData.email.toLowerCase() },
+          { shopEmail: registerData.email.toLowerCase() },
+        ],
+      });
+
+      if (existingEmail) {
+        throw new BadRequestException('Email already registered.');
+      }
+    }
+
+    if (registerData.shopEmail) {
+      const existingShopEmail = await this.userRepository.findOne({
+        where: [
+          { email: registerData.shopEmail.toLowerCase() },
+          { shopEmail: registerData.shopEmail.toLowerCase() },
+        ],
+      });
+
+      if (existingShopEmail) {
+        throw new BadRequestException('Shop email already registered.');
+      }
+    }
+
+    // Check for existing shop name (for shop accounts)
+    if (accountType === AccountType.SHOP && registerData.shopName) {
+      const existingShop = await this.userRepository.findOne({
+        where: { shopName: registerData.shopName },
+      });
+
+      if (existingShop) {
+        throw new BadRequestException('Shop name already exists.');
+      }
+    }
+
+    // Create user object
+    const userToCreate: Partial<User> = {
+      accountType,
+      firstName: registerData.firstName,
+      lastName: registerData.lastName,
+      email: registerData.email?.toLowerCase(),
+      password: registerData.password,
+      username: registerData.username,
+    };
+
+    // Add fields based on account type
+    if (accountType === AccountType.INDIVIDUAL) {
+      userToCreate.phoneNumber = registerData.phoneNumber;
+      userToCreate.profileImage = registerData.profileImage;
+    } else {
+      userToCreate.shopName = registerData.shopName;
+      userToCreate.shopDescription = registerData.shopDescription;
+      userToCreate.shopAddress = registerData.shopAddress;
+      userToCreate.shopPhone = registerData.shopPhone;
+      userToCreate.shopEmail = registerData.shopEmail?.toLowerCase();
+      userToCreate.shopLogo = registerData.shopLogo;
+      userToCreate.businessLicense = registerData.businessLicense;
+      userToCreate.phoneNumber = registerData.ownerPhone; // Owner's personal phone
+    }
+
+    const user = this.userRepository.create(userToCreate);
+    const savedUser = await this.userRepository.save(user);
+
+    // Return response
+    const baseResponse = {
+      id: savedUser.id,
+      accountType: savedUser.accountType,
+      firstName: savedUser.firstName,
+      lastName: savedUser.lastName,
+      email: savedUser.email,
+      username: savedUser.username,
+      createdAt: savedUser.createdAt,
+      updatedAt: savedUser.updatedAt,
+      isActive: savedUser.isActive,
+      isAdmin: savedUser.isAdmin,
+      isApproved: savedUser.isApproved,
+    };
+
+    if (accountType === AccountType.INDIVIDUAL) {
+      return {
+        message: 'Individual account created successfully.',
+        user: {
+          ...baseResponse,
+          phoneNumber: savedUser.phoneNumber,
+          profileImage: savedUser.profileImage,
+        },
+      };
+    } else {
+      return {
+        message: 'Shop account created successfully.',
+        user: {
+          ...baseResponse,
+          shopName: savedUser.shopName,
+          shopDescription: savedUser.shopDescription,
+          shopAddress: savedUser.shopAddress,
+          shopPhone: savedUser.shopPhone,
+          shopEmail: savedUser.shopEmail,
+          shopLogo: savedUser.shopLogo,
+          businessLicense: savedUser.businessLicense,
+          ownerPhone: savedUser.phoneNumber, // Owner's personal phone
+        },
+      };
+    }
   };
 
   findByPhone = async (phoneNumber: string) => {
@@ -172,7 +330,10 @@ export class UsersService {
     };
   }
 
-  async changePassword(userId: string, changePasswordDto: ChangePasswordDto): Promise<{ message: string }> {
+  async changePassword(
+    userId: string,
+    changePasswordDto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
       select: ['id', 'password'],
@@ -192,7 +353,10 @@ export class UsersService {
     }
 
     const salt = await bcrypt.genSalt(10);
-    const hashedNewPassword = await bcrypt.hash(changePasswordDto.newPassword, salt);
+    const hashedNewPassword = await bcrypt.hash(
+      changePasswordDto.newPassword,
+      salt,
+    );
 
     await this.userRepository.update(userId, {
       password: hashedNewPassword,
@@ -231,7 +395,11 @@ export class UsersService {
     return { message: 'Reset code sent to your phone number' };
   }
 
-  async resetPassword(phoneNumber: string, resetCode: string, newPassword: string): Promise<{ message: string }> {
+  async resetPassword(
+    phoneNumber: string,
+    resetCode: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
     const user = await this.userRepository.findOne({
       where: { phoneNumber },
       select: ['id', 'resetCode', 'resetCodeExpiry', 'isBlocked', 'isDeleted'],
@@ -289,7 +457,10 @@ export class UsersService {
     }
   }
 
-  async deleteAccount(userId: string, deleteAccountDto: DeleteAccountDto): Promise<{ message: string }> {
+  async deleteAccount(
+    userId: string,
+    deleteAccountDto: DeleteAccountDto,
+  ): Promise<{ message: string }> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
       select: ['id', 'password', 'isDeleted'],
@@ -319,5 +490,49 @@ export class UsersService {
     });
 
     return { message: 'Account deleted successfully' };
+  }
+
+  async findByEmail(email: string): Promise<User | null> {
+    return await this.userRepository.findOne({
+      where: { email: email.toLowerCase() },
+    });
+  }
+
+  async findByOAuth(provider: string, oauthId: string): Promise<User | null> {
+    return await this.userRepository.findOne({
+      where: { oauthProvider: provider, oauthId },
+    });
+  }
+
+  async createOAuthUser(oauthData: any): Promise<User> {
+    const user = this.userRepository.create({
+      email: oauthData.email,
+      firstName: oauthData.firstName,
+      lastName: oauthData.lastName,
+      profileImage: oauthData.profileImage,
+      oauthProvider: oauthData.oauthProvider,
+      oauthId: oauthData.oauthId,
+      isActive: true,
+      isApproved: true, // Auto-approve OAuth users
+    });
+
+    return await this.userRepository.save(user);
+  }
+
+  async linkOAuthAccount(
+    userId: string,
+    provider: string,
+    oauthId: string,
+  ): Promise<User> {
+    await this.userRepository.update(userId, {
+      oauthProvider: provider,
+      oauthId,
+    });
+
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
   }
 }

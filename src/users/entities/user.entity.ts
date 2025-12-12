@@ -18,6 +18,11 @@ export enum UserRole {
   VISITOR = 'VISITOR',
 }
 
+export enum AccountType {
+  INDIVIDUAL = 'INDIVIDUAL',
+  SHOP = 'SHOP',
+}
+
 @Entity('users')
 @Index('IDX_users_email', ['email'], { unique: true })
 @Index('IDX_users_username', ['username'], { unique: true })
@@ -35,7 +40,7 @@ export class User {
   @Column({ type: 'varchar', length: 100, nullable: false })
   lastName: string;
 
-  @Column({ type: 'varchar', length: 255, nullable: false, select: false })
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
   password: string;
 
   @Column({ type: 'boolean', default: true })
@@ -59,11 +64,48 @@ export class User {
   @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
   slug: string;
 
-  @Column({ type: 'varchar', length: 20, nullable: false })
+  @Column({ type: 'varchar', length: 20, nullable: true })
   phoneNumber: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  oauthProvider: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  oauthId: string;
 
   @Column({ type: 'varchar', length: 500, nullable: true })
   profileImage: string;
+
+  // Account type fields
+  @Column({
+    type: 'enum',
+    enum: AccountType,
+    enumName: 'account_type_enum',
+    default: AccountType.INDIVIDUAL,
+  })
+  accountType: AccountType;
+
+  // Shop/Business information (for SHOP account type)
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  shopName: string;
+
+  @Column({ type: 'text', nullable: true })
+  shopDescription: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  shopAddress: string;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  shopPhone: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  shopEmail: string;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  shopLogo: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  businessLicense: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true, select: false })
   refreshToken: string | null;
