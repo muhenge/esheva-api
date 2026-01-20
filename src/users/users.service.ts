@@ -67,15 +67,18 @@ export class UsersService {
 
     // Validate required fields based on account type
     if (accountType === AccountType.INDIVIDUAL) {
+      if (!registerData.firstName) {
+        throw new BadRequestException('First name is required for individual accounts.');
+      }
+      if (!registerData.lastName) {
+        throw new BadRequestException('Last name is required for individual accounts.');
+      }
       if (!registerData.phoneNumber) {
         throw new BadRequestException('Phone number is required for individual accounts.');
       }
     } else if (accountType === AccountType.SHOP) {
       if (!registerData.shopName) {
         throw new BadRequestException('Shop name is required for shop accounts.');
-      }
-      if (!registerData.shopAddress) {
-        throw new BadRequestException('Shop address is required for shop accounts.');
       }
       if (!registerData.shopPhone) {
         throw new BadRequestException('Shop phone is required for shop accounts.');
@@ -94,20 +97,6 @@ export class UsersService {
 
       if (existingPhone) {
         throw new BadRequestException('Phone number already registered.');
-      }
-    }
-
-    // Check owner phone for shop accounts
-    if (accountType === AccountType.SHOP && registerData.ownerPhone) {
-      const existingOwnerPhone = await this.userRepository.findOne({
-        where: [
-          { phoneNumber: registerData.ownerPhone },
-          { shopPhone: registerData.ownerPhone },
-        ],
-      });
-
-      if (existingOwnerPhone) {
-        throw new BadRequestException('Owner phone number already registered.');
       }
     }
 
@@ -152,26 +141,25 @@ export class UsersService {
     // Create user object
     const userToCreate: Partial<User> = {
       accountType,
-      firstName: registerData.firstName,
-      lastName: registerData.lastName,
-      email: registerData.email?.toLowerCase(),
       password: registerData.password,
       username: registerData.username,
     };
 
     // Add fields based on account type
     if (accountType === AccountType.INDIVIDUAL) {
+      userToCreate.firstName = registerData.firstName;
+      userToCreate.lastName = registerData.lastName;
       userToCreate.phoneNumber = registerData.phoneNumber;
+      userToCreate.email = registerData.email?.toLowerCase();
       userToCreate.profileImage = registerData.profileImage;
     } else {
+      // For shop accounts, use shop name as display name
+      userToCreate.firstName = registerData.shopName; // Use shop name as first name
+      userToCreate.lastName = 'Shop'; // Generic last name for shops
       userToCreate.shopName = registerData.shopName;
-      userToCreate.shopDescription = registerData.shopDescription;
       userToCreate.shopAddress = registerData.shopAddress;
       userToCreate.shopPhone = registerData.shopPhone;
       userToCreate.shopEmail = registerData.shopEmail?.toLowerCase();
-      userToCreate.shopLogo = registerData.shopLogo;
-      userToCreate.businessLicense = registerData.businessLicense;
-      userToCreate.phoneNumber = registerData.ownerPhone; // Owner's personal phone
     }
 
     const user = this.userRepository.create(userToCreate);
@@ -181,9 +169,6 @@ export class UsersService {
     const baseResponse = {
       id: savedUser.id,
       accountType: savedUser.accountType,
-      firstName: savedUser.firstName,
-      lastName: savedUser.lastName,
-      email: savedUser.email,
       username: savedUser.username,
       createdAt: savedUser.createdAt,
       updatedAt: savedUser.updatedAt,
@@ -197,7 +182,10 @@ export class UsersService {
         message: 'Individual account created successfully.',
         user: {
           ...baseResponse,
+          firstName: savedUser.firstName,
+          lastName: savedUser.lastName,
           phoneNumber: savedUser.phoneNumber,
+          email: savedUser.email,
           profileImage: savedUser.profileImage,
         },
       };
@@ -207,13 +195,9 @@ export class UsersService {
         user: {
           ...baseResponse,
           shopName: savedUser.shopName,
-          shopDescription: savedUser.shopDescription,
           shopAddress: savedUser.shopAddress,
           shopPhone: savedUser.shopPhone,
           shopEmail: savedUser.shopEmail,
-          shopLogo: savedUser.shopLogo,
-          businessLicense: savedUser.businessLicense,
-          ownerPhone: savedUser.phoneNumber, // Owner's personal phone
         },
       };
     }

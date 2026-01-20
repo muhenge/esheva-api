@@ -43,111 +43,159 @@ export class AuthController {
   ) {}
 
   @Post('signup')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Register a new user (Individual or Shop)',
     description: `
-      Register a new user account with a simple flat structure. Supports two account types:
-      
-      **Individual Account (accountType: "INDIVIDUAL"):**
-      - Required: firstName, lastName, phoneNumber, password
-      - Optional: email, username, profileImage
-      
-      **Shop Account (accountType: "SHOP"):**
-      - Required: firstName, lastName, shopName, shopAddress, shopPhone, password
-      - Optional: email, username, shopDescription, shopEmail, shopLogo, businessLicense, ownerPhone
-      
-      **Example Individual Request:**
-      \`\`\`json
-      {
-        "accountType": "INDIVIDUAL",
-        "firstName": "John",
-        "lastName": "Doe",
-        "phoneNumber": "+250788123456",
-        "password": "password123",
-        "email": "john@example.com"
-      }
-      \`\`\`
-      
-      **Example Shop Request:**
-      \`\`\`json
-      {
-        "accountType": "SHOP",
-        "firstName": "Marie",
-        "lastName": "Uwimana",
-        "shopName": "Fashion Boutique",
-        "shopAddress": "Kigali, Rwanda",
-        "shopPhone": "+250788123456",
-        "password": "password123",
-        "shopEmail": "contact@boutique.rw",
-        "ownerPhone": "+250788654321"
-      }
-      \`\`\`
-    `
+## Register New Account
+
+Create either an **Individual** or **Shop** account with minimal required information.
+
+### Individual Account
+Perfect for personal sellers and casual marketplace users.
+
+**Required Fields:**
+- \`firstName\` - Person's first name
+- \`lastName\` - Person's last name  
+- \`phoneNumber\` - Personal phone number
+- \`password\` - Account password (min 6 characters)
+
+**Optional Fields:**
+- \`email\` - Personal email address
+- \`username\` - Custom username (auto-generated if not provided)
+- \`profileImage\` - Profile picture URL
+
+### Shop Account (Simplified!)
+Perfect for businesses, shops, and boutiques. Only 3 required fields!
+
+**Required Fields:**
+- \`shopName\` - Name of your business/shop
+- \`shopPhone\` - Business phone number
+- \`password\` - Account password (min 6 characters)
+
+**Optional Fields:**
+- \`shopAddress\` - Physical shop address
+- \`shopEmail\` - Business email address
+- \`username\` - Custom username (auto-generated if not provided)
+
+### Example Requests
+
+**Individual (Minimum):**
+\`\`\`json
+{
+  "accountType": "INDIVIDUAL",
+  "firstName": "John",
+  "lastName": "Doe",
+  "phoneNumber": "+250788123456",
+  "password": "password123"
+}
+\`\`\`
+
+**Shop (Minimum):**
+\`\`\`json
+{
+  "accountType": "SHOP",
+  "shopName": "My Fashion Store",
+  "shopPhone": "+250788123456",
+  "password": "password123"
+}
+\`\`\`
+
+**Shop (Complete):**
+\`\`\`json
+{
+  "accountType": "SHOP",
+  "shopName": "Fashion Boutique Rwanda",
+  "shopPhone": "+250788123456",
+  "password": "password123",
+  "shopAddress": "KN 4 Ave, Kigali, Rwanda",
+  "shopEmail": "contact@fashionboutique.rw",
+  "username": "fashionboutique_rw"
+}
+\`\`\`
+    `,
   })
   @ApiResponse({
     status: 201,
-    description: 'User registered successfully',
+    description: 'Account created successfully',
     schema: {
       oneOf: [
         {
-          title: 'Individual Account Response',
-          example: {
-            message: 'Individual account created successfully.',
+          title: 'Individual Account Created',
+          type: 'object',
+          properties: {
+            message: {
+              type: 'string',
+              example: 'Individual account created successfully.',
+            },
             user: {
-              id: 'uuid',
-              accountType: 'INDIVIDUAL',
-              firstName: 'John',
-              lastName: 'Doe',
-              email: 'john.doe@example.com',
-              phoneNumber: '+250788123456',
-              username: 'johndoe123',
-              profileImage: null,
-              createdAt: '2023-01-01T00:00:00.000Z',
-              updatedAt: '2023-01-01T00:00:00.000Z',
-              isActive: true,
-              isAdmin: false,
-              isApproved: false,
+              type: 'object',
+              properties: {
+                id: { type: 'string', example: 'uuid-string' },
+                accountType: { type: 'string', example: 'INDIVIDUAL' },
+                firstName: { type: 'string', example: 'John' },
+                lastName: { type: 'string', example: 'Doe' },
+                phoneNumber: { type: 'string', example: '+250788123456' },
+                email: { type: 'string', example: 'john@example.com' },
+                username: { type: 'string', example: 'johndoe123' },
+                profileImage: { type: 'string', nullable: true, example: null },
+                createdAt: { type: 'string', example: '2023-01-01T00:00:00.000Z' },
+                updatedAt: { type: 'string', example: '2023-01-01T00:00:00.000Z' },
+                isActive: { type: 'boolean', example: true },
+                isAdmin: { type: 'boolean', example: false },
+                isApproved: { type: 'boolean', example: false },
+              },
             },
           },
         },
         {
-          title: 'Shop Account Response',
-          example: {
-            message: 'Shop account created successfully.',
+          title: 'Shop Account Created',
+          type: 'object',
+          properties: {
+            message: {
+              type: 'string',
+              example: 'Shop account created successfully.',
+            },
             user: {
-              id: 'uuid',
-              accountType: 'SHOP',
-              firstName: 'Marie',
-              lastName: 'Uwimana',
-              email: 'owner@fashionboutique.rw',
-              username: 'fashionboutique_rw',
-              shopName: 'Fashion Boutique Rwanda',
-              shopDescription: 'Latest fashion trends and accessories',
-              shopAddress: 'KN 4 Ave, Kigali, Rwanda',
-              shopPhone: '+250788123456',
-              shopEmail: 'contact@fashionboutique.rw',
-              shopLogo: null,
-              businessLicense: 'BL-2023-001234',
-              ownerPhone: '+250788654321',
-              createdAt: '2023-01-01T00:00:00.000Z',
-              updatedAt: '2023-01-01T00:00:00.000Z',
-              isActive: true,
-              isAdmin: false,
-              isApproved: false,
+              type: 'object',
+              properties: {
+                id: { type: 'string', example: 'uuid-string' },
+                accountType: { type: 'string', example: 'SHOP' },
+                username: { type: 'string', example: 'fashionboutique_rw' },
+                shopName: { type: 'string', example: 'Fashion Boutique Rwanda' },
+                shopPhone: { type: 'string', example: '+250788123456' },
+                shopAddress: { type: 'string', nullable: true, example: 'KN 4 Ave, Kigali, Rwanda' },
+                shopEmail: { type: 'string', nullable: true, example: 'contact@fashionboutique.rw' },
+                createdAt: { type: 'string', example: '2023-01-01T00:00:00.000Z' },
+                updatedAt: { type: 'string', example: '2023-01-01T00:00:00.000Z' },
+                isActive: { type: 'boolean', example: true },
+                isAdmin: { type: 'boolean', example: false },
+                isApproved: { type: 'boolean', example: false },
+              },
             },
           },
         },
       ],
     },
   })
-  @ApiResponse({ 
-    status: 400, 
-    description: 'Bad request - validation errors, phone/email already exists, or shop name taken',
+  @ApiResponse({
+    status: 400,
+    description: 'Registration failed - validation errors or duplicate data',
     schema: {
-      example: {
-        message: 'Phone number already registered.',
-        error: 'Bad Request',
-        statusCode: 400,
+      type: 'object',
+      properties: {
+        message: {
+          type: 'string',
+          oneOf: [
+            { example: 'Phone number already registered.' },
+            { example: 'Email already registered.' },
+            { example: 'Shop name already exists.' },
+            { example: 'First name is required for individual accounts.' },
+            { example: 'Shop name is required for shop accounts.' },
+            { example: 'Shop phone is required for shop accounts.' },
+          ],
+        },
+        error: { type: 'string', example: 'Bad Request' },
+        statusCode: { type: 'number', example: 400 },
       },
     },
   })
@@ -156,7 +204,7 @@ export class AuthController {
   }
 
   @Post('signup/legacy')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Legacy user registration (deprecated)',
     description: 'Legacy endpoint for backward compatibility. Use /signup instead.',
     deprecated: true,
@@ -194,7 +242,8 @@ export class AuthController {
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { accessTokenCookie, refreshTokenCookie, user } = await this.authService.login(loginDto);
+    const { accessTokenCookie, refreshTokenCookie, user } =
+      await this.authService.login(loginDto);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
 
@@ -213,7 +262,8 @@ export class AuthController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async refresh(@Req() req, @Res({ passthrough: true }) res: Response) {
-    const { accessTokenCookie, refreshTokenCookie } = await this.authService.getNewAccessAndRefreshToken(req.user.sub);
+    const { accessTokenCookie, refreshTokenCookie } =
+      await this.authService.getNewAccessAndRefreshToken(req.user.sub);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
 
@@ -267,7 +317,10 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized - Invalid token or current password' })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid token or current password',
+  })
   @ApiResponse({ status: 404, description: 'User not found' })
   async changePassword(
     @Body() changePasswordDto: ChangePasswordDto,
@@ -315,27 +368,11 @@ export class AuthController {
   @UseGuards(GoogleOAuthGuard)
   @ApiOperation({
     summary: 'Initiate Google OAuth login',
-    description: `
-      Redirects the user to Google's OAuth consent screen.
-      
-      **Flow:**
-      1. User clicks "Sign in with Google" button in frontend
-      2. Frontend redirects to this endpoint
-      3. User authenticates with Google
-      4. Google redirects to callback URL with authorization code
-      5. Backend exchanges code for user info and creates/updates user
-      6. Sets JWT tokens in cookies and redirects to frontend
-      
-      **Note:** This endpoint cannot be tested directly in Swagger. Use it from your frontend application.
-    `,
+    description: `Redirects to Google OAuth consent screen for authentication.`,
   })
   @ApiResponse({
     status: 302,
     description: 'Redirects to Google OAuth consent screen',
-  })
-  @ApiResponse({
-    status: 500,
-    description: 'OAuth configuration error',
   })
   async googleAuth() {
     // Guard redirects to Google
@@ -345,48 +382,21 @@ export class AuthController {
   @UseGuards(GoogleOAuthGuard)
   @ApiOperation({
     summary: 'Google OAuth callback',
-    description: `
-      Callback endpoint for Google OAuth. Google redirects here after user authentication.
-      
-      **Automatic actions:**
-      - Creates new user if email doesn't exist
-      - Links Google account to existing user if email matches
-      - Returns existing user if Google account already linked
-      - Sets JWT access and refresh tokens in HTTP-only cookies
-      - Redirects to frontend success page
-      
-      **User data received from Google:**
-      - Email
-      - First name
-      - Last name
-      - Profile picture
-      - Google ID
-    `,
+    description: `Handles Google OAuth callback and creates/links user account.`,
   })
   @ApiResponse({
     status: 302,
-    description: 'Successfully authenticated - redirects to frontend with cookies set',
-    headers: {
-      'Set-Cookie': {
-        description: 'JWT access and refresh tokens',
-        schema: {
-          type: 'string',
-          example: 'Authentication=eyJhbGc...; HttpOnly; Path=/; Max-Age=3600',
-        },
-      },
-    },
+    description: 'Successfully authenticated - redirects to frontend',
   })
-  @ApiResponse({
-    status: 401,
-    description: 'OAuth authentication failed',
-  })
-  async googleAuthCallback(@Req() req, @Res({ passthrough: true }) res: Response) {
+  async googleAuthCallback(
+    @Req() req,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.authService.validateOAuthUser(req.user);
-    const { accessTokenCookie, refreshTokenCookie } = await this.authService.oauthLogin(user);
+    const { accessTokenCookie, refreshTokenCookie } =
+      await this.authService.oauthLogin(user);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
-
-    // Redirect to frontend with success
     return res.redirect(`${process.env.FRONTEND_URL}/auth/success`);
   }
 
@@ -395,31 +405,11 @@ export class AuthController {
   @UseGuards(MicrosoftOAuthGuard)
   @ApiOperation({
     summary: 'Initiate Microsoft OAuth login',
-    description: `
-      Redirects the user to Microsoft's OAuth consent screen.
-      
-      **Flow:**
-      1. User clicks "Sign in with Microsoft" button in frontend
-      2. Frontend redirects to this endpoint
-      3. User authenticates with Microsoft (Azure AD)
-      4. Microsoft redirects to callback URL with authorization code
-      5. Backend exchanges code for user info and creates/updates user
-      6. Sets JWT tokens in cookies and redirects to frontend
-      
-      **Supports:**
-      - Personal Microsoft accounts (Outlook, Hotmail, Live)
-      - Work or school accounts (Azure AD)
-      
-      **Note:** This endpoint cannot be tested directly in Swagger. Use it from your frontend application.
-    `,
+    description: `Redirects to Microsoft OAuth consent screen for authentication.`,
   })
   @ApiResponse({
     status: 302,
     description: 'Redirects to Microsoft OAuth consent screen',
-  })
-  @ApiResponse({
-    status: 500,
-    description: 'OAuth configuration error',
   })
   async microsoftAuth() {
     // Guard redirects to Microsoft
@@ -429,47 +419,21 @@ export class AuthController {
   @UseGuards(MicrosoftOAuthGuard)
   @ApiOperation({
     summary: 'Microsoft OAuth callback',
-    description: `
-      Callback endpoint for Microsoft OAuth. Microsoft redirects here after user authentication.
-      
-      **Automatic actions:**
-      - Creates new user if email doesn't exist
-      - Links Microsoft account to existing user if email matches
-      - Returns existing user if Microsoft account already linked
-      - Sets JWT access and refresh tokens in HTTP-only cookies
-      - Redirects to frontend success page
-      
-      **User data received from Microsoft:**
-      - Email
-      - First name
-      - Last name
-      - Microsoft ID
-    `,
+    description: `Handles Microsoft OAuth callback and creates/links user account.`,
   })
   @ApiResponse({
     status: 302,
-    description: 'Successfully authenticated - redirects to frontend with cookies set',
-    headers: {
-      'Set-Cookie': {
-        description: 'JWT access and refresh tokens',
-        schema: {
-          type: 'string',
-          example: 'Authentication=eyJhbGc...; HttpOnly; Path=/; Max-Age=3600',
-        },
-      },
-    },
+    description: 'Successfully authenticated - redirects to frontend',
   })
-  @ApiResponse({
-    status: 401,
-    description: 'OAuth authentication failed',
-  })
-  async microsoftAuthCallback(@Req() req, @Res({ passthrough: true }) res: Response) {
+  async microsoftAuthCallback(
+    @Req() req,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.authService.validateOAuthUser(req.user);
-    const { accessTokenCookie, refreshTokenCookie } = await this.authService.oauthLogin(user);
+    const { accessTokenCookie, refreshTokenCookie } =
+      await this.authService.oauthLogin(user);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
-
-    // Redirect to frontend with success
     return res.redirect(`${process.env.FRONTEND_URL}/auth/success`);
   }
 
@@ -478,36 +442,11 @@ export class AuthController {
   @UseGuards(AppleOAuthGuard)
   @ApiOperation({
     summary: 'Initiate Apple OAuth login',
-    description: `
-      Redirects the user to Apple's OAuth consent screen (Sign in with Apple).
-      
-      **Flow:**
-      1. User clicks "Sign in with Apple" button in frontend
-      2. Frontend redirects to this endpoint
-      3. User authenticates with Apple ID
-      4. Apple redirects to callback URL with authorization code
-      5. Backend exchanges code for user info and creates/updates user
-      6. Sets JWT tokens in cookies and redirects to frontend
-      
-      **Privacy Features:**
-      - Users can choose to hide their email (Apple provides a relay email)
-      - Users can choose to share or hide their name
-      
-      **Requirements:**
-      - Apple Developer account
-      - Configured Service ID
-      - Private key (.p8 file)
-      
-      **Note:** This endpoint cannot be tested directly in Swagger. Use it from your frontend application.
-    `,
+    description: `Redirects to Apple OAuth consent screen for authentication.`,
   })
   @ApiResponse({
     status: 302,
     description: 'Redirects to Apple OAuth consent screen',
-  })
-  @ApiResponse({
-    status: 500,
-    description: 'OAuth configuration error - check private key and credentials',
   })
   async appleAuth() {
     // Guard redirects to Apple
@@ -517,49 +456,21 @@ export class AuthController {
   @UseGuards(AppleOAuthGuard)
   @ApiOperation({
     summary: 'Apple OAuth callback',
-    description: `
-      Callback endpoint for Apple OAuth. Apple redirects here after user authentication.
-      
-      **Automatic actions:**
-      - Creates new user if email doesn't exist
-      - Links Apple account to existing user if email matches
-      - Returns existing user if Apple account already linked
-      - Sets JWT access and refresh tokens in HTTP-only cookies
-      - Redirects to frontend success page
-      
-      **User data received from Apple:**
-      - Email (may be relay email if user chose to hide)
-      - First name (if user chose to share)
-      - Last name (if user chose to share)
-      - Apple ID (sub)
-      
-      **Note:** Name is only provided on first sign-in. Store it properly.
-    `,
+    description: `Handles Apple OAuth callback and creates/links user account.`,
   })
   @ApiResponse({
     status: 302,
-    description: 'Successfully authenticated - redirects to frontend with cookies set',
-    headers: {
-      'Set-Cookie': {
-        description: 'JWT access and refresh tokens',
-        schema: {
-          type: 'string',
-          example: 'Authentication=eyJhbGc...; HttpOnly; Path=/; Max-Age=3600',
-        },
-      },
-    },
+    description: 'Successfully authenticated - redirects to frontend',
   })
-  @ApiResponse({
-    status: 401,
-    description: 'OAuth authentication failed',
-  })
-  async appleAuthCallback(@Req() req, @Res({ passthrough: true }) res: Response) {
+  async appleAuthCallback(
+    @Req() req,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.authService.validateOAuthUser(req.user);
-    const { accessTokenCookie, refreshTokenCookie } = await this.authService.oauthLogin(user);
+    const { accessTokenCookie, refreshTokenCookie } =
+      await this.authService.oauthLogin(user);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
-
-    // Redirect to frontend with success
     return res.redirect(`${process.env.FRONTEND_URL}/auth/success`);
   }
 }

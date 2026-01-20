@@ -59,26 +59,29 @@ async function bootstrap() {
     .setDescription(
       `The Esheva API documentation - A marketplace platform for buying and selling products
       
+## 🚀 Quick Start Registration
+
+### Individual Account (4 fields)
+Perfect for personal sellers:
+- firstName, lastName, phoneNumber, password
+
+### Shop Account (3 fields only!)
+Perfect for businesses:
+- shopName, shopPhone, password
+
 ## Authentication Methods
 
-### 1. Traditional Authentication
-- **Sign up**: Create account with phone number and password
-- **Sign in**: Login with phone number and password
-- **JWT Tokens**: Access and refresh tokens stored in HTTP-only cookies
+### 1. Traditional Registration & Login
+- **Individual**: Create personal seller account with name and phone
+- **Shop**: Create business account with shop name and phone (simplified!)
+- **Login**: Use phone number and password
+- **JWT Tokens**: Secure access via HTTP-only cookies
 
 ### 2. OAuth Authentication (Social Login)
-Supports authentication via:
+Supports one-click authentication via:
 - **Google**: Sign in with Google account
 - **Microsoft**: Sign in with Microsoft/Azure AD account  
 - **Apple**: Sign in with Apple ID
-
-#### OAuth Flow:
-1. User clicks OAuth login button in frontend
-2. Frontend redirects to: \`/api/auth/{provider}\` (google/microsoft/apple)
-3. User authenticates with OAuth provider
-4. Provider redirects to callback URL
-5. Backend creates/links user account and sets JWT tokens
-6. User is redirected to frontend success page
 
 #### OAuth Features:
 - Auto-creates user account if email doesn't exist
@@ -86,14 +89,17 @@ Supports authentication via:
 - No password required for OAuth users
 - OAuth users are auto-approved
 
-### API Key
-All endpoints (except Swagger docs) require an API key in the \`x-api-key\` header.
+### API Security
+All endpoints require an API key in the \`x-api-key\` header (except Swagger docs).
+
+### Mobile App Ready
+Optimized for mobile applications with minimal required fields and simple JSON structure.
       `,
     )
     .setVersion('1.0')
-    .addTag('auth', 'Authentication endpoints - Traditional and OAuth (Google, Microsoft, Apple)')
-    .addTag('users', 'User management endpoints')
-    .addTag('posts', 'Product/Post management endpoints')
+    .addTag('auth', 'Authentication - Registration (Individual/Shop), Login, OAuth (Google/Microsoft/Apple)')
+    .addTag('users', 'User management and profiles')
+    .addTag('posts', 'Product/Post management for marketplace')
     .addBearerAuth(
       {
         type: 'http',
@@ -109,14 +115,14 @@ All endpoints (except Swagger docs) require an API key in the \`x-api-key\` head
       type: 'apiKey',
       in: 'cookie',
       name: 'jwt',
-      description: 'JWT token in cookie',
+      description: 'JWT token in cookie (automatically set after login)',
     })
     .addApiKey(
       {
         type: 'apiKey',
         name: 'x-api-key',
         in: 'header',
-        description: 'API Key for request authentication',
+        description: 'API Key for request authentication (required for all endpoints)',
       },
       'api-key',
     )
