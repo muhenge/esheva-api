@@ -10,10 +10,20 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     private configService: ConfigService,
     private authService: AuthService,
   ) {
+    const clientID = configService.get('GOOGLE_CLIENT_ID');
+    const clientSecret = configService.get('GOOGLE_CLIENT_SECRET');
+    const callbackURL = configService.get('GOOGLE_CALLBACK_URL');
+
+    // Only initialize if OAuth credentials are provided
+    if (!clientID || !clientSecret || !callbackURL) {
+      console.warn('Google OAuth credentials not configured. Google authentication will be disabled.');
+      return;
+    }
+
     super({
-      clientID: configService.get('GOOGLE_CLIENT_ID') || '',
-      clientSecret: configService.get('GOOGLE_CLIENT_SECRET') || '',
-      callbackURL: configService.get('GOOGLE_CALLBACK_URL') || '',
+      clientID,
+      clientSecret,
+      callbackURL,
       scope: ['email', 'profile'],
       passReqToCallback: false,
     });

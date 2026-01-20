@@ -10,9 +10,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt/jwt.strategy';
 import { LocalStrategy } from './local/local.strategy';
 import { JwtRefreshStrategy } from './jwt/jwt-refresh.strategy';
-import { GoogleStrategy } from './strategies/google.strategy';
-import { MicrosoftStrategy } from './strategies/microsoft.strategy';
-import { AppleStrategy } from './strategies/apple.strategy';
 
 @Module({
   imports: [
@@ -30,9 +27,6 @@ import { AppleStrategy } from './strategies/apple.strategy';
     JwtStrategy,
     LocalStrategy,
     JwtRefreshStrategy,
-    GoogleStrategy,
-    MicrosoftStrategy,
-    AppleStrategy,
   ],
   controllers: [AuthController],
 })

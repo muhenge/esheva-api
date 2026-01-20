@@ -6,12 +6,24 @@ import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class AppleStrategy extends PassportStrategy(Strategy, 'apple') {
   constructor(private configService: ConfigService) {
+    const clientID = configService.get('APPLE_CLIENT_ID');
+    const teamID = configService.get('APPLE_TEAM_ID');
+    const keyID = configService.get('APPLE_KEY_ID');
+    const privateKeyLocation = configService.get('APPLE_PRIVATE_KEY_LOCATION');
+    const callbackURL = configService.get('APPLE_CALLBACK_URL');
+
+    // Only initialize if OAuth credentials are provided
+    if (!clientID || !teamID || !keyID || !privateKeyLocation || !callbackURL) {
+      console.warn('Apple OAuth credentials not configured. Apple authentication will be disabled.');
+      return;
+    }
+
     super({
-      clientID: configService.get('APPLE_CLIENT_ID') || '',
-      teamID: configService.get('APPLE_TEAM_ID') || '',
-      keyID: configService.get('APPLE_KEY_ID') || '',
-      privateKeyLocation: configService.get('APPLE_PRIVATE_KEY_LOCATION') || '',
-      callbackURL: configService.get('APPLE_CALLBACK_URL') || '',
+      clientID,
+      teamID,
+      keyID,
+      privateKeyLocation,
+      callbackURL,
       scope: ['name', 'email'],
     });
   }

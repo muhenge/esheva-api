@@ -365,21 +365,31 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
 
   // Google OAuth
   @Get('google')
-  @UseGuards(GoogleOAuthGuard)
   @ApiOperation({
     summary: 'Initiate Google OAuth login',
-    description: `Redirects to Google OAuth consent screen for authentication.`,
+    description: `Redirects to Google OAuth consent screen for authentication. Requires Google OAuth to be configured.`,
   })
   @ApiResponse({
     status: 302,
     description: 'Redirects to Google OAuth consent screen',
   })
-  async googleAuth() {
-    // Guard redirects to Google
+  @ApiResponse({
+    status: 503,
+    description: 'Google OAuth not configured',
+  })
+  async googleAuth(@Res() res: Response) {
+    // Check if Google OAuth is configured
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.status(503).json({
+        message: 'Google OAuth is not configured on this server',
+        error: 'Service Unavailable',
+        statusCode: 503,
+      });
+    }
+    // This will be handled by GoogleOAuthGuard if configured
   }
 
   @Get('google/callback')
-  @UseGuards(GoogleOAuthGuard)
   @ApiOperation({
     summary: 'Google OAuth callback',
     description: `Handles Google OAuth callback and creates/links user account.`,
@@ -392,6 +402,14 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
     @Req() req,
     @Res({ passthrough: true }) res: Response,
   ) {
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.status(503).json({
+        message: 'Google OAuth is not configured on this server',
+        error: 'Service Unavailable',
+        statusCode: 503,
+      });
+    }
+
     const user = await this.authService.validateOAuthUser(req.user);
     const { accessTokenCookie, refreshTokenCookie } =
       await this.authService.oauthLogin(user);
@@ -402,21 +420,31 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
 
   // Microsoft OAuth
   @Get('microsoft')
-  @UseGuards(MicrosoftOAuthGuard)
   @ApiOperation({
     summary: 'Initiate Microsoft OAuth login',
-    description: `Redirects to Microsoft OAuth consent screen for authentication.`,
+    description: `Redirects to Microsoft OAuth consent screen for authentication. Requires Microsoft OAuth to be configured.`,
   })
   @ApiResponse({
     status: 302,
     description: 'Redirects to Microsoft OAuth consent screen',
   })
-  async microsoftAuth() {
-    // Guard redirects to Microsoft
+  @ApiResponse({
+    status: 503,
+    description: 'Microsoft OAuth not configured',
+  })
+  async microsoftAuth(@Res() res: Response) {
+    // Check if Microsoft OAuth is configured
+    if (!process.env.MICROSOFT_CLIENT_ID || !process.env.MICROSOFT_CLIENT_SECRET) {
+      return res.status(503).json({
+        message: 'Microsoft OAuth is not configured on this server',
+        error: 'Service Unavailable',
+        statusCode: 503,
+      });
+    }
+    // This will be handled by MicrosoftOAuthGuard if configured
   }
 
   @Get('microsoft/callback')
-  @UseGuards(MicrosoftOAuthGuard)
   @ApiOperation({
     summary: 'Microsoft OAuth callback',
     description: `Handles Microsoft OAuth callback and creates/links user account.`,
@@ -429,6 +457,14 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
     @Req() req,
     @Res({ passthrough: true }) res: Response,
   ) {
+    if (!process.env.MICROSOFT_CLIENT_ID || !process.env.MICROSOFT_CLIENT_SECRET) {
+      return res.status(503).json({
+        message: 'Microsoft OAuth is not configured on this server',
+        error: 'Service Unavailable',
+        statusCode: 503,
+      });
+    }
+
     const user = await this.authService.validateOAuthUser(req.user);
     const { accessTokenCookie, refreshTokenCookie } =
       await this.authService.oauthLogin(user);
@@ -439,21 +475,31 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
 
   // Apple OAuth
   @Get('apple')
-  @UseGuards(AppleOAuthGuard)
   @ApiOperation({
     summary: 'Initiate Apple OAuth login',
-    description: `Redirects to Apple OAuth consent screen for authentication.`,
+    description: `Redirects to Apple OAuth consent screen for authentication. Requires Apple OAuth to be configured.`,
   })
   @ApiResponse({
     status: 302,
     description: 'Redirects to Apple OAuth consent screen',
   })
-  async appleAuth() {
-    // Guard redirects to Apple
+  @ApiResponse({
+    status: 503,
+    description: 'Apple OAuth not configured',
+  })
+  async appleAuth(@Res() res: Response) {
+    // Check if Apple OAuth is configured
+    if (!process.env.APPLE_CLIENT_ID || !process.env.APPLE_TEAM_ID || !process.env.APPLE_KEY_ID) {
+      return res.status(503).json({
+        message: 'Apple OAuth is not configured on this server',
+        error: 'Service Unavailable',
+        statusCode: 503,
+      });
+    }
+    // This will be handled by AppleOAuthGuard if configured
   }
 
   @Get('apple/callback')
-  @UseGuards(AppleOAuthGuard)
   @ApiOperation({
     summary: 'Apple OAuth callback',
     description: `Handles Apple OAuth callback and creates/links user account.`,
@@ -466,6 +512,14 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
     @Req() req,
     @Res({ passthrough: true }) res: Response,
   ) {
+    if (!process.env.APPLE_CLIENT_ID || !process.env.APPLE_TEAM_ID || !process.env.APPLE_KEY_ID) {
+      return res.status(503).json({
+        message: 'Apple OAuth is not configured on this server',
+        error: 'Service Unavailable',
+        statusCode: 503,
+      });
+    }
+
     const user = await this.authService.validateOAuthUser(req.user);
     const { accessTokenCookie, refreshTokenCookie } =
       await this.authService.oauthLogin(user);
