@@ -206,8 +206,11 @@ export class UsersService {
   findByPhone = async (phoneNumber: string) => {
     try {
       return await this.userRepository.findOne({
-        where: { phoneNumber },
-        select: ['id', 'password', 'isBlocked', 'isDeleted'],
+        where: [
+          { phoneNumber },
+          { shopPhone: phoneNumber },
+        ],
+        select: ['id', 'password', 'isBlocked', 'isDeleted', 'accountType'],
       });
     } catch (error: any) {
       throw new BadRequestException(

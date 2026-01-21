@@ -219,25 +219,79 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
   }
 
   @Post('signin')
-  @ApiOperation({ summary: 'Login user' })
+  @ApiOperation({ 
+    summary: 'Login user',
+    description: `
+## User Login
+
+Login with the phone number and password used during registration.
+
+### For Individual Accounts:
+Use the personal phone number provided during registration.
+
+### For Shop Accounts:
+Use the shop/business phone number provided during registration.
+
+### Example Requests:
+
+**Individual Login:**
+\`\`\`json
+{
+  "phoneNumber": "+250788123456",
+  "password": "password123"
+}
+\`\`\`
+
+**Shop Login:**
+\`\`\`json
+{
+  "phoneNumber": "+250788654321",
+  "password": "shoppassword123"
+}
+\`\`\`
+
+After successful login, JWT tokens are automatically set in HTTP-only cookies.
+    `
+  })
   @ApiResponse({
     status: 200,
     description: 'User logged in successfully',
     schema: {
-      example: {
-        message: 'Logged in successfully',
+      type: 'object',
+      properties: {
+        message: {
+          type: 'string',
+          example: 'Logged in successfully',
+        },
         user: {
-          id: 'uuid',
-          firstName: 'John',
-          lastName: 'Doe',
-          email: 'john.doe@example.com',
-          phoneNumber: '+250788123456',
-          username: 'johndoe123',
+          type: 'object',
+          properties: {
+            id: { type: 'string', example: 'uuid-string' },
+            accountType: { type: 'string', example: 'INDIVIDUAL' },
+            firstName: { type: 'string', example: 'John' },
+            lastName: { type: 'string', example: 'Doe' },
+            email: { type: 'string', example: 'john.doe@example.com' },
+            phoneNumber: { type: 'string', example: '+250788123456' },
+            username: { type: 'string', example: 'johndoe123' },
+            shopName: { type: 'string', nullable: true, example: null },
+            shopPhone: { type: 'string', nullable: true, example: null },
+          },
         },
       },
     },
   })
-  @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  @ApiResponse({ 
+    status: 401, 
+    description: 'Invalid credentials - wrong phone number or password',
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string', example: 'Invalid credentials' },
+        error: { type: 'string', example: 'Unauthorized' },
+        statusCode: { type: 'number', example: 401 },
+      },
+    },
+  })
   async login(
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
