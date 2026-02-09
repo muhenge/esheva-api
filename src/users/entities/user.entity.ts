@@ -58,6 +58,12 @@ export class User {
   @Column({ type: 'boolean', default: false })
   isDeleted: boolean;
 
+  @Column({ type: 'timestamp with time zone', nullable: true })
+  deletedAt: Date;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  deletedReason: string;
+
   @Column({ type: 'varchar', length: 100, unique: true, nullable: false })
   username: string;
 

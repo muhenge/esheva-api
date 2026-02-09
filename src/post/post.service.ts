@@ -53,17 +53,50 @@ export class PostService {
     return foundPost;
   }
 
-  async findAll(): Promise<PostEntity[]> {
-    return this.postRepository.find({
-      relations: ['pictures', 'author'],
-    });
+  async findAll(includeInactiveAuthors = false): Promise<PostEntity[]> {
+    if (includeInactiveAuthors) {
+      // Admin functionality - return all posts regardless of author status
+      return this.postRepository.find({
+        relations: ['pictures', 'author'],
+      });
+    } else {
+      // Default behavior - only return posts from active, non-blocked, non-deleted authors
+      return this.postRepository.find({
+        where: {
+          author: {
+            isActive: true,
+            isBlocked: false,
+            isDeleted: false,
+          },
+        },
+        relations: ['pictures', 'author'],
+      });
+    }
   }
 
-  async findOne(id: string): Promise<PostEntity> {
-    const post = await this.postRepository.findOne({
-      where: { id },
-      relations: ['pictures', 'author'],
-    });
+  async findOne(id: string, checkAuthorStatus = true): Promise<PostEntity> {
+    let post: PostEntity | null;
+
+    if (checkAuthorStatus) {
+      // Only return post if author is active, not blocked, and not deleted
+      post = await this.postRepository.findOne({
+        where: {
+          id,
+          author: {
+            isActive: true,
+            isBlocked: false,
+            isDeleted: false,
+          },
+        },
+        relations: ['pictures', 'author'],
+      });
+    } else {
+      // Return post regardless of author status (for admin use)
+      post = await this.postRepository.findOne({
+        where: { id },
+        relations: ['pictures', 'author'],
+      });
+    }
 
     if (!post) {
       throw new NotFoundException(`Post with ID ${id} not found`);
@@ -124,7 +157,14 @@ export class PostService {
 
   async findAvailableProducts(): Promise<PostEntity[]> {
     return this.postRepository.find({
-      where: { status: PostStatus.AVAILABLE },
+      where: {
+        status: PostStatus.AVAILABLE,
+        author: {
+          isActive: true,
+          isBlocked: false,
+          isDeleted: false,
+        },
+      },
       relations: ['pictures', 'author'],
       order: { createdAt: 'DESC' },
     });
@@ -133,7 +173,14 @@ export class PostService {
   async findAvailableProductsPaginated(page = 1, limit = 20) {
     limit = Math.min(limit, 50);
     const [data, total] = await this.postRepository.findAndCount({
-      where: { status: PostStatus.AVAILABLE },
+      where: {
+        status: PostStatus.AVAILABLE,
+        author: {
+          isActive: true,
+          isBlocked: false,
+          isDeleted: false,
+        },
+      },
       relations: ['pictures', 'author'],
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
@@ -153,7 +200,11 @@ export class PostService {
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.pictures', 'picture')
       .leftJoinAndSelect('post.author', 'author')
-      .where('post.status = :status', { status: PostStatus.AVAILABLE });
+      .where('post.status = :status', { status: PostStatus.AVAILABLE })
+      .andWhere(
+        'author.isActive = :isActive AND author.isBlocked = :isBlocked AND author.isDeleted = :isDeleted',
+        { isActive: true, isBlocked: false, isDeleted: false },
+      );
 
     if (q) {
       queryBuilder.andWhere(

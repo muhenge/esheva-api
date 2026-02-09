@@ -266,6 +266,10 @@ export class UsersService {
         'user.lastName',
         'user.email',
         'user.phoneNumber',
+        'user.shopPhone',
+        'user.shopName',
+        'user.shopAddress',
+        'user.shopEmail',
         'user.username',
         'user.profileImage',
         'user.isActive',
@@ -286,20 +290,42 @@ export class UsersService {
         'picture.url',
         //'picture.createdAt',
       ])
-      .where('user.id = :id', { id })
+      .where(
+        'user.id = :id AND user.isActive = true AND user.isBlocked = false AND user.isDeleted = false',
+        { id },
+      )
       .orderBy('post.createdAt', 'DESC')
       .skip(skip)
       .take(limit)
       .getOne();
 
     if (!user) {
+      // Check if user exists but is inactive/blocked/deleted
+      const userExists = await this.userRepository.findOne({
+        where: { id },
+        select: ['id', 'isActive', 'isBlocked', 'isDeleted']
+      });
+
+      if (userExists) {
+        if (userExists.isDeleted) {
+          throw new NotFoundException('Account has been deleted');
+        } else if (userExists.isBlocked) {
+          throw new NotFoundException('Account is blocked');
+        } else if (!userExists.isActive) {
+          throw new NotFoundException('Account is not active');
+        }
+      }
+
       throw new NotFoundException('User not found');
     }
 
     const totalPosts = await this.userRepository
       .createQueryBuilder('user')
       .leftJoin('user.posts', 'post')
-      .where('user.id = :id', { id })
+      .where(
+        'user.id = :id AND user.isActive = true AND user.isBlocked = false AND user.isDeleted = false',
+        { id },
+      )
       .getCount();
 
     return {
@@ -444,13 +470,16 @@ export class UsersService {
   async deleteAccount(
     userId: string,
     deleteAccountDto: DeleteAccountDto,
+    requestIp?: string  // Optional IP for audit logging
   ): Promise<{ message: string }> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      select: ['id', 'password', 'isDeleted'],
+      select: ['id', 'password', 'isDeleted', 'isBlocked', 'isActive', 'email', 'username'],
     });
 
     if (!user) {
+      // Log failed attempt for security monitoring
+      console.log(`Delete account attempt failed: User not found - UserID: ${userId}, IP: ${requestIp}`);
       throw new NotFoundException('User not found');
     }
 
@@ -458,33 +487,76 @@ export class UsersService {
       throw new BadRequestException('Account is already deleted');
     }
 
+    // Verify password
     const isPasswordValid = await bcrypt.compare(
       deleteAccountDto.password,
       user.password,
     );
 
     if (!isPasswordValid) {
+      // Log failed password attempt
+      console.log(`Delete account failed: Invalid password - UserID: ${userId}, IP: ${requestIp}`);
       throw new UnauthorizedException('Password is incorrect');
     }
 
-    // Soft delete - mark as deleted instead of actually removing
+    // Perform soft delete with additional audit information
     await this.userRepository.update(userId, {
       isDeleted: true,
       isActive: false,
+      deletedAt: new Date(), // Track when account was deleted
+      deletedReason: 'USER_REQUESTED', // Track reason for deletion
     });
+
+    // Log successful deletion for audit purposes
+    console.log(`Account deleted successfully - UserID: ${userId}, Email: ${user.email}, Username: ${user.username}, IP: ${requestIp}`);
 
     return { message: 'Account deleted successfully' };
   }
 
+  async findUser(options: {
+    id?: string,
+    email?: string,
+    phoneNumber?: string,
+    includeDeleted?: boolean
+  }): Promise<User | null> {
+    const conditions: any = {};
+
+    if (options.id) conditions.id = options.id;
+    if (options.email) conditions.email = options.email.toLowerCase();
+    if (options.phoneNumber) conditions.phoneNumber = options.phoneNumber;
+
+    // Only exclude deleted accounts unless explicitly requested
+    if (!options.includeDeleted) {
+      conditions.isActive = true;
+      conditions.isBlocked = false;
+      conditions.isDeleted = false;
+    }
+
+    return await this.userRepository.findOne({
+      where: conditions,
+    });
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     return await this.userRepository.findOne({
-      where: { email: email.toLowerCase() },
+      where: {
+        email: email.toLowerCase(),
+        isActive: true,
+        isBlocked: false,
+        isDeleted: false
+      },
     });
   }
 
   async findByOAuth(provider: string, oauthId: string): Promise<User | null> {
     return await this.userRepository.findOne({
-      where: { oauthProvider: provider, oauthId },
+      where: {
+        oauthProvider: provider,
+        oauthId,
+        isActive: true,
+        isBlocked: false,
+        isDeleted: false
+      },
     });
   }
 

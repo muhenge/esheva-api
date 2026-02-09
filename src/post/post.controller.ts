@@ -141,8 +141,18 @@ export class PostController {
 
   @Get('feed')
   @ApiOperation({ summary: 'Get available products with pagination' })
-  @ApiQuery({ name: 'page', description: 'Page number', example: 1, required: false })
-  @ApiQuery({ name: 'limit', description: 'Items per page', example: 20, required: false })
+  @ApiQuery({
+    name: 'page',
+    description: 'Page number',
+    example: 1,
+    required: false,
+  })
+  @ApiQuery({
+    name: 'limit',
+    description: 'Items per page',
+    example: 20,
+    required: false,
+  })
   @ApiResponse({
     status: 200,
     description: 'Available products retrieved successfully',
