@@ -11,6 +11,7 @@ import {
   Patch,
   Query,
 } from '@nestjs/common';
+// import { PostPaginatedResult, PostCursorPaginatedResult } from './types/post.types';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { PostService } from './post.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -111,7 +112,7 @@ export class PostController {
     @Query('q') q: string,
     @Query('page') page = 1,
     @Query('limit') limit = 20,
-  ) {
+  ): Promise<any> {
     return await this.postService.searchAvailableProducts(
       q,
       Number(page),
@@ -171,10 +172,48 @@ export class PostController {
   async getAvailableProducts(
     @Query('page') page = 1,
     @Query('limit') limit = 20,
-  ) {
+  ): Promise<any> {
     return await this.postService.findAvailableProductsPaginated(
       Number(page),
       Number(limit),
+    );
+  }
+
+  @Get('feed/cursor')
+  @ApiOperation({
+    summary:
+      'Get available products with cursor-based pagination (for better performance with large datasets)',
+  })
+  @ApiQuery({
+    name: 'limit',
+    description: 'Items per page',
+    example: 20,
+    required: false,
+  })
+  @ApiQuery({
+    name: 'cursor',
+    description: 'Cursor for pagination',
+    example: 'uuid-string',
+    required: false,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Available products retrieved successfully',
+    schema: {
+      example: {
+        data: [],
+        hasNext: false,
+        nextCursor: null,
+      },
+    },
+  })
+  async getAvailableProductsWithCursor(
+    @Query('limit') limit?: number,
+    @Query('cursor') cursor?: string,
+  ): Promise<any> {
+    return await this.postService.findAvailableProductsCursor(
+      limit ? Number(limit) : 20,
+      cursor,
     );
   }
 

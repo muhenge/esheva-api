@@ -8,6 +8,8 @@ import { databaseConfig } from './config/database.config';
 import { configureCloudinary } from './config/cloudinary.config';
 import { AuthModule } from './auth/auth.module';
 import { PostModule } from './post/post.module';
+import { CacheModule } from '@nestjs/cache-manager';
+import * as redisStore from 'cache-manager-ioredis';
 import { User } from './users/entities/user.entity';
 import { PostEntity } from './post/entities/post.entity';
 import { Picture } from './post/entities/picture.entity';
@@ -24,6 +26,12 @@ import { Picture } from './post/entities/picture.entity';
       useFactory: (configService: ConfigService) => databaseConfig(configService),
       inject: [ConfigService],
     }),
+    // CacheModule.register({
+    //   store: redisStore,
+    //   host: process.env.REDIS_HOST || 'localhost',
+    //   port: process.env.REDIS_PORT ? parseInt(process.env.REDIS_PORT, 10) : 6379,
+    //   ttl: 60, // 60 seconds default TTL
+    // }),
     UsersModule,
     AuthModule,
     PostModule,
