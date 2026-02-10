@@ -19,6 +19,7 @@ import {
   PostPaginatedResult,
   PostCursorPaginatedResult,
 } from './types/post.types';
+import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 
 @Injectable()
 export class PostService {
@@ -161,6 +162,76 @@ export class PostService {
     }
     await this.postRepository.save(post);
     return post;
+  }
+
+  async updatePostDetails(
+    id: string,
+    updatePostDetailsDto: UpdatePostDetailsDto,
+    user: User,
+  ): Promise<PostEntity> {
+    const post = await this.postRepository.findOne({
+      where: { id },
+      relations: ['author', 'pictures'],
+    });
+    if (!post) {
+      throw new NotFoundException(`Post with ID ${id} not found`);
+    }
+    if (post.authorId !== user.id) {
+      throw new ForbiddenException(
+        'You are not authorized to update this post',
+      );
+    }
+
+    // Update basic fields
+    if (updatePostDetailsDto.title !== undefined) {
+      post.title = updatePostDetailsDto.title;
+    }
+    if (updatePostDetailsDto.description !== undefined) {
+      post.description = updatePostDetailsDto.description;
+    }
+    if (updatePostDetailsDto.price !== undefined) {
+      post.price = updatePostDetailsDto.price;
+    }
+    if (updatePostDetailsDto.location !== undefined) {
+      post.location = updatePostDetailsDto.location;
+    }
+    if (updatePostDetailsDto.category !== undefined) {
+      post.category = updatePostDetailsDto.category;
+    }
+    if (updatePostDetailsDto.status !== undefined) {
+      post.status = updatePostDetailsDto.status;
+      if (updatePostDetailsDto.status === PostStatus.SOLD_OUT) {
+        post.soldOutAt = new Date();
+      } else {
+        post.soldOutAt = undefined;
+      }
+    }
+
+    // Handle picture updates - append new pictures to existing ones
+    if (updatePostDetailsDto.pictures && updatePostDetailsDto.pictures.length > 0) {
+      // Add new pictures without removing existing ones
+      const newPictures = updatePostDetailsDto.pictures.map((picture) =>
+        this.pictureRepository.create({
+          url: picture.url,
+          postId: post.id,
+        }),
+      );
+      await this.pictureRepository.save(newPictures);
+    }
+
+    await this.postRepository.save(post);
+
+    // Reload the post with updated relations
+    const updatedPost = await this.postRepository.findOne({
+      where: { id },
+      relations: ['pictures', 'author'],
+    });
+
+    if (!updatedPost) {
+      throw new NotFoundException(`Post with ID ${id} not found after update`);
+    }
+
+    return updatedPost;
   }
 
   async findAvailableProducts(): Promise<PostEntity[]> {

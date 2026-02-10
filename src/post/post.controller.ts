@@ -16,6 +16,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { PostService } from './post.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
+import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
@@ -36,7 +37,7 @@ import {
 @ApiSecurity('api-key')
 @Controller('posts')
 export class PostController {
-  constructor(private readonly postService: PostService) { }
+  constructor(private readonly postService: PostService) {}
 
   @Post()
   @UseGuards(JwtGuard)
@@ -91,8 +92,18 @@ export class PostController {
   @Get('feed/search')
   @ApiOperation({ summary: 'Search available products' })
   @ApiQuery({ name: 'q', description: 'Search query', example: 'iPhone' })
-  @ApiQuery({ name: 'page', description: 'Page number', example: 1, required: false })
-  @ApiQuery({ name: 'limit', description: 'Items per page', example: 20, required: false })
+  @ApiQuery({
+    name: 'page',
+    description: 'Page number',
+    example: 1,
+    required: false,
+  })
+  @ApiQuery({
+    name: 'limit',
+    description: 'Items per page',
+    example: 20,
+    required: false,
+  })
   @ApiResponse({
     status: 200,
     description: 'Search results retrieved successfully',
@@ -138,6 +149,104 @@ export class PostController {
     @GetUser() user: User,
   ) {
     return await this.postService.updateStatus(id, updatePostDto, user);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtGuard)
+  @UseInterceptors(FilesInterceptor('images', 10, { storage: storage }))
+  @ApiBearerAuth('JWT-auth')
+  @ApiCookieAuth('jwt')
+  @ApiOperation({
+    summary:
+      'Update post details (title, description, price, location, category, status, images)',
+    description: `
+      Update post details including title, description, price, location, category, and status.
+      Also supports adding new images to the post (does not replace existing images).
+
+      **Note**: Only the post owner can update the post.
+      **Supported image formats**: JPEG, PNG, WebP (based on Cloudinary configuration)
+      **Maximum images per upload**: 10
+    `,
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiParam({
+    name: 'id',
+    description: 'Post ID',
+    example: 'uuid-string',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Post updated successfully',
+    schema: {
+      example: {
+        id: 'uuid',
+        title: 'Updated iPhone 13 Pro Max',
+        description: 'Updated description of the product',
+        price: 850000,
+        location: 'Kigali',
+        category: 'Electronics',
+        status: 'AVAILABLE',
+        views: 0,
+        soldOutAt: null,
+        createdAt: '2023-01-01T00:00:00.000Z',
+        updatedAt: '2023-01-02T00:00:00.000Z',
+        author: {
+          id: 'uuid',
+          firstName: 'John',
+          lastName: 'Doe',
+          email: 'john@example.com',
+          phoneNumber: '+250788123456',
+          username: 'johndoe',
+          profileImage: null,
+          isActive: true,
+          isAdmin: false,
+          isApproved: true,
+        },
+        pictures: [
+          {
+            id: 'uuid',
+            url: 'https://res.cloudinary.com/demo/image/upload/v123456/iphone_abc123.jpg',
+          },
+        ],
+      },
+    },
+  })
+  @ApiResponse({ status: 400, description: 'Bad Request - Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized - Invalid token' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Not owner of the post',
+  })
+  @ApiResponse({ status: 404, description: 'Post not found' })
+  async updatePost(
+    @Param('id') id: string,
+    @Body() updatePostDetailsDto: UpdatePostDetailsDto,
+    @GetUser() user: User,
+    @UploadedFiles() files?: Express.Multer.File[],
+  ) {
+    interface UploadedFile extends Express.Multer.File {
+      path: string;
+    }
+
+    // Process uploaded images if any
+    if (files && files.length > 0) {
+      const pictures = (files as UploadedFile[]).map((file) => ({
+        url: file.path, // Cloudinary adds path to the file object
+      }));
+
+      // Merge the uploaded pictures with the DTO
+      updatePostDetailsDto = {
+        ...updatePostDetailsDto,
+        pictures: [...(updatePostDetailsDto.pictures || []), ...pictures],
+      };
+    }
+
+    return await this.postService.updatePostDetails(
+      id,
+      updatePostDetailsDto,
+      user,
+    );
   }
 
   @Get('feed')
