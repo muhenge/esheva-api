@@ -8,6 +8,7 @@ import {
   ArrayMaxSize,
   ValidateNested,
   IsEnum,
+  IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PostStatus } from '../entities/post.entity';
@@ -49,4 +50,8 @@ export class UpdatePostDetailsDto {
   @ArrayMaxSize(10)
   @Type(() => PictureDto)
   pictures?: PictureDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  replacePictures?: boolean;
 }

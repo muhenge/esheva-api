@@ -13,7 +13,7 @@ import { User } from '../users/entities/user.entity';
 import { Picture } from './entities/picture.entity';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { PostStatus } from './entities/post.entity';
-import { deleteFromCloudinary } from '../config/cloudinary.config';
+import { deleteFromCloudinary, deleteMultipleFromCloudinary } from '../config/cloudinary.config';
 // import { Cache } from 'cache-manager';
 import {
   PostPaginatedResult,
@@ -122,16 +122,29 @@ export class PostService {
     if (!post) {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
+
     if (post.pictures && post.pictures.length > 0) {
+      const publicIds = [];
       for (const picture of post.pictures) {
         if (picture.url) {
           const urlParts = picture.url.split('/');
           const fileName = urlParts[urlParts.length - 1];
           const publicId = fileName.split('.')[0];
-          await deleteFromCloudinary(`esheva-products/${publicId}`);
+          publicIds.push(`esheva-products/${publicId}`);
+        }
+      }
+
+      if (publicIds.length > 0) {
+        try {
+          // Use batch deletion for efficiency
+          await deleteMultipleFromCloudinary(publicIds);
+        } catch (error) {
+          // Log error but continue with database deletion to prevent partial failures
+          console.error('Error deleting images from Cloudinary:', error);
         }
       }
     }
+
     await this.postRepository.delete(id);
   }
 
@@ -207,9 +220,38 @@ export class PostService {
       }
     }
 
-    // Handle picture updates - append new pictures to existing ones
+    // Handle picture updates
     if (updatePostDetailsDto.pictures && updatePostDetailsDto.pictures.length > 0) {
-      // Add new pictures without removing existing ones
+      // If replacePictures is true, remove existing pictures first
+      if (updatePostDetailsDto.replacePictures) {
+        if (post.pictures && post.pictures.length > 0) {
+          // Extract public IDs for Cloudinary deletion
+          const publicIds = [];
+          for (const picture of post.pictures) {
+            if (picture.url) {
+              const urlParts = picture.url.split('/');
+              const fileName = urlParts[urlParts.length - 1];
+              const publicId = fileName.split('.')[0];
+              publicIds.push(`esheva-products/${publicId}`);
+            }
+          }
+
+          if (publicIds.length > 0) {
+            try {
+              // Delete old images from Cloudinary
+              await deleteMultipleFromCloudinary(publicIds);
+            } catch (error) {
+              console.error('Error deleting old images from Cloudinary:', error);
+              // Continue with database operations even if Cloudinary deletion fails
+            }
+          }
+
+          // Remove old pictures from database
+          await this.pictureRepository.remove(post.pictures);
+        }
+      }
+
+      // Add new pictures
       const newPictures = updatePostDetailsDto.pictures.map((picture) =>
         this.pictureRepository.create({
           url: picture.url,

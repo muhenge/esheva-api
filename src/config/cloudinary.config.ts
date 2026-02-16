@@ -70,13 +70,37 @@ export const deleteFromCloudinary = async (
 ): Promise<UploadApiResponse> => {
   try {
     const result = await cloudinary.uploader.destroy(publicId);
+    console.log(`Successfully deleted image from Cloudinary: ${publicId}`);
     return result as UploadApiResponse;
   } catch (error: unknown) {
     if (error instanceof Error) {
-      console.error('Error deleting from Cloudinary:', error.message);
+      console.error(`Error deleting image from Cloudinary (ID: ${publicId}):`, error.message);
+      // Don't throw error if image doesn't exist to prevent cascading failures
+      if (error.message.includes('cannot find resource')) {
+        console.warn(`Image not found in Cloudinary, proceeding with database deletion: ${publicId}`);
+        return { result: 'not found' } as UploadApiResponse;
+      }
     } else {
-      console.error('An unknown error occurred while deleting from Cloudinary');
+      console.error(`Unknown error deleting image from Cloudinary (ID: ${publicId})`);
     }
+    throw error;
+  }
+};
+
+export const deleteMultipleFromCloudinary = async (
+  publicIds: string[],
+): Promise<Array<UploadApiResponse>> => {
+  if (!publicIds || publicIds.length === 0) {
+    return [];
+  }
+  
+  try {
+    const result = await cloudinary.api.delete_resources(publicIds);
+    console.log(`Successfully deleted ${publicIds.length} images from Cloudinary`);
+    // Return simplified results
+    return publicIds.map(() => ({ result: 'ok' } as UploadApiResponse));
+  } catch (error: unknown) {
+    console.error('Error deleting multiple images from Cloudinary:', error);
     throw error;
   }
 };
