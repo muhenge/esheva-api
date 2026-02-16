@@ -124,7 +124,7 @@ export class PostService {
     }
 
     if (post.pictures && post.pictures.length > 0) {
-      const publicIds = [];
+      const publicIds: string[] = [];
       for (const picture of post.pictures) {
         if (picture.url) {
           const urlParts = picture.url.split('/');
@@ -226,7 +226,7 @@ export class PostService {
       if (updatePostDetailsDto.replacePictures) {
         if (post.pictures && post.pictures.length > 0) {
           // Extract public IDs for Cloudinary deletion
-          const publicIds = [];
+          const publicIds: string[] = [];
           for (const picture of post.pictures) {
             if (picture.url) {
               const urlParts = picture.url.split('/');
