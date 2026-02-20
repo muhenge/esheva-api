@@ -13,6 +13,7 @@ import { PaginationDto } from './dto/pagination.dto';
 import * as bcrypt from 'bcryptjs';
 import { PostEntity } from '../post/entities/post.entity';
 import { ChangePasswordDto } from '../auth/dto/change-password.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 
 @Injectable()
@@ -337,6 +338,72 @@ export class UsersService {
         limit,
         totalPages: Math.ceil(totalPosts / limit),
       },
+    };
+  }
+
+  async updateProfile(
+    userId: string,
+    updateProfileDto: UpdateProfileDto,
+  ): Promise<{ message: string; user: Partial<User> }> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['id', 'firstName', 'lastName', 'username', 'email', 'profileImage', 'isDeleted', 'isBlocked'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (user.isDeleted) {
+      throw new BadRequestException('Account has been deleted');
+    }
+
+    if (user.isBlocked) {
+      throw new BadRequestException('Account is blocked');
+    }
+
+    // Check if username is being updated and if it's already taken
+    if (updateProfileDto.username && updateProfileDto.username !== user.username) {
+      const existingUsername = await this.userRepository.findOne({
+        where: { username: updateProfileDto.username },
+      });
+      if (existingUsername && existingUsername.id !== userId) {
+        throw new BadRequestException('Username already taken');
+      }
+    }
+
+    // Check if email is being updated and if it's already taken
+    if (updateProfileDto.email && updateProfileDto.email !== user.email) {
+      const existingEmail = await this.userRepository.findOne({
+        where: { email: updateProfileDto.email.toLowerCase() },
+      });
+      if (existingEmail && existingEmail.id !== userId) {
+        throw new BadRequestException('Email already registered');
+      }
+    }
+
+    // Update user fields
+    await this.userRepository.update(userId, {
+      firstName: updateProfileDto.firstName || user.firstName,
+      lastName: updateProfileDto.lastName || user.lastName,
+      username: updateProfileDto.username || user.username,
+      email: updateProfileDto.email ? updateProfileDto.email.toLowerCase() : user.email,
+      profileImage: updateProfileDto.profileImage !== undefined ? updateProfileDto.profileImage : user.profileImage,
+    });
+
+    // Reload the updated user
+    const updatedUser = await this.userRepository.findOne({
+      where: { id: userId },
+      select: ['id', 'firstName', 'lastName', 'username', 'email', 'profileImage', 'isActive', 'isAdmin', 'isApproved'],
+    });
+
+    if (!updatedUser) {
+      throw new NotFoundException('User not found after update');
+    }
+
+    return {
+      message: 'Profile updated successfully',
+      user: updatedUser,
     };
   }
 

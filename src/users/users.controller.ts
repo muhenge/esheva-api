@@ -8,12 +8,14 @@ import {
   Query,
   Delete,
   Req,
+  Patch,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/createUser.dto';
 import { UsersService } from './users.service';
 import { JwtGuard } from '../auth/guards/auth.guard';
 import { PaginationDto } from './dto/pagination.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { Request } from 'express';
 import {
   ApiTags,
@@ -103,5 +105,52 @@ export class UsersController {
   ) {
     const userId = req.user?.['sub'];
     return await this.usersService.deleteAccount(userId, deleteAccountDto);
+  }
+
+  @Patch('profile')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiCookieAuth('jwt')
+  @ApiOperation({ 
+    summary: 'Update user profile', 
+    description: `
+      Update user profile information including first name, last name, username, email, and profile image.
+      
+      **Note**: 
+      - Phone number cannot be changed for security reasons
+      - Username and email must be unique
+      - Use the change-password endpoint separately to update password
+    `
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Profile updated successfully',
+    schema: {
+      example: {
+        message: 'Profile updated successfully',
+        user: {
+          id: 'uuid',
+          firstName: 'John',
+          lastName: 'Doe',
+          email: 'john.updated@example.com',
+          username: 'johndoe_updated',
+          profileImage: 'https://example.com/profile.jpg',
+          isActive: true,
+          isAdmin: false,
+          isApproved: true,
+        },
+      },
+    },
+  })
+  @ApiResponse({ status: 400, description: 'Bad Request - Validation error or username/email already taken' })
+  @ApiResponse({ status: 401, description: 'Unauthorized - Invalid token' })
+  @ApiResponse({ status: 403, description: 'Forbidden - Account is blocked or deleted' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async updateProfile(
+    @Body() updateProfileDto: UpdateProfileDto,
+    @Req() req: Request,
+  ) {
+    const userId = req.user?.['sub'];
+    return await this.usersService.updateProfile(userId, updateProfileDto);
   }
 }
