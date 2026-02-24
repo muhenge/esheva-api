@@ -4,9 +4,11 @@ import { UsersController } from './users.controller';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
-//import { PostService } from 'src/post/post.service';
+import { PostEntity } from '../post/entities/post.entity';
+import { Picture } from '../post/entities/picture.entity';
+
 @Module({
-  imports: [TypeOrmModule.forFeature([User])],
+  imports: [TypeOrmModule.forFeature([User, PostEntity, Picture])],
   providers: [UsersService, ConfigService],
   controllers: [UsersController],
 })

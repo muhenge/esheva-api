@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  Logger,
   // Inject,
 } from '@nestjs/common';
 // import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -13,7 +14,7 @@ import { User } from '../users/entities/user.entity';
 import { Picture } from './entities/picture.entity';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { PostStatus } from './entities/post.entity';
-import { deleteFromCloudinary, deleteMultipleFromCloudinary } from '../config/cloudinary.config';
+import { deleteImage, deleteMultipleImages } from '../config/storage.config';
 // import { Cache } from 'cache-manager';
 import {
   PostPaginatedResult,
@@ -39,6 +40,8 @@ export class PostService {
     });
 
     const savedPost = await this.postRepository.save(post);
+
+    Logger.log('savedPost ------>', savedPost);
 
     if (createPostDto.pictures && createPostDto.pictures.length > 0) {
       const pictures = createPostDto.pictures.map((picture) =>
@@ -124,24 +127,15 @@ export class PostService {
     }
 
     if (post.pictures && post.pictures.length > 0) {
-      const publicIds: string[] = [];
-      for (const picture of post.pictures) {
-        if (picture.url) {
-          const urlParts = picture.url.split('/');
-          const fileName = urlParts[urlParts.length - 1];
-          const publicId = fileName.split('.')[0];
-          publicIds.push(`esheva-products/${publicId}`);
-        }
-      }
-
-      if (publicIds.length > 0) {
-        try {
-          // Use batch deletion for efficiency
-          await deleteMultipleFromCloudinary(publicIds);
-        } catch (error) {
-          // Log error but continue with database deletion to prevent partial failures
-          console.error('Error deleting images from Cloudinary:', error);
-        }
+      // Delete images
+      const imageUrls = post.pictures
+        .filter(p => p.url)
+        .map(p => p.url);
+      
+      try {
+        await deleteMultipleImages(imageUrls);
+      } catch (error: any) {
+        console.error('Error deleting images:', error.message);
       }
     }
 
@@ -211,6 +205,27 @@ export class PostService {
     if (updatePostDetailsDto.category !== undefined) {
       post.category = updatePostDetailsDto.category;
     }
+    if (updatePostDetailsDto.brand !== undefined) {
+      post.brand = updatePostDetailsDto.brand;
+    }
+    if (updatePostDetailsDto.size !== undefined) {
+      post.size = updatePostDetailsDto.size;
+    }
+    if (updatePostDetailsDto.numericSize !== undefined) {
+      post.numericSize = updatePostDetailsDto.numericSize;
+    }
+    if (updatePostDetailsDto.condition !== undefined) {
+      post.condition = updatePostDetailsDto.condition;
+    }
+    if (updatePostDetailsDto.color !== undefined) {
+      post.color = updatePostDetailsDto.color;
+    }
+    if (updatePostDetailsDto.fabric !== undefined) {
+      post.fabric = updatePostDetailsDto.fabric;
+    }
+    if (updatePostDetailsDto.styleTags !== undefined) {
+      post.styleTags = updatePostDetailsDto.styleTags;
+    }
     if (updatePostDetailsDto.status !== undefined) {
       post.status = updatePostDetailsDto.status;
       if (updatePostDetailsDto.status === PostStatus.SOLD_OUT) {
@@ -225,25 +240,15 @@ export class PostService {
       // If replacePictures is true, remove existing pictures first
       if (updatePostDetailsDto.replacePictures) {
         if (post.pictures && post.pictures.length > 0) {
-          // Extract public IDs for Cloudinary deletion
-          const publicIds: string[] = [];
-          for (const picture of post.pictures) {
-            if (picture.url) {
-              const urlParts = picture.url.split('/');
-              const fileName = urlParts[urlParts.length - 1];
-              const publicId = fileName.split('.')[0];
-              publicIds.push(`esheva-products/${publicId}`);
-            }
-          }
-
-          if (publicIds.length > 0) {
-            try {
-              // Delete old images from Cloudinary
-              await deleteMultipleFromCloudinary(publicIds);
-            } catch (error) {
-              console.error('Error deleting old images from Cloudinary:', error);
-              // Continue with database operations even if Cloudinary deletion fails
-            }
+          // Delete old images
+          const imageUrls = post.pictures
+            .filter(p => p.url)
+            .map(p => p.url);
+          
+          try {
+            await deleteMultipleImages(imageUrls);
+          } catch (error: any) {
+            console.error('Error deleting old images:', error.message);
           }
 
           // Remove old pictures from database

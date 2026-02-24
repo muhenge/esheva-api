@@ -5,6 +5,8 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from 'src/users/entities/user.entity';
+import { PostEntity } from '../post/entities/post.entity';
+import { Picture } from '../post/entities/picture.entity';
 import { UsersService } from 'src/users/users.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt/jwt.strategy';
@@ -14,7 +16,7 @@ import { JwtRefreshStrategy } from './jwt/jwt-refresh.strategy';
 @Module({
   imports: [
     ConfigModule,
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, PostEntity, Picture]),
     PassportModule.register({
       defaultStrategy: 'jwt',
       property: 'user',

@@ -10,6 +10,8 @@ import {
   UploadedFiles,
   Patch,
   Query,
+  Res,
+  Logger,
 } from '@nestjs/common';
 // import { PostPaginatedResult, PostCursorPaginatedResult } from './types/post.types';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -20,7 +22,7 @@ import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
-import { storage, deleteFromCloudinary } from '../config/cloudinary.config';
+import { upload, getImageUrl, configureCloudinary } from '../config/storage.config';
 import {
   ApiTags,
   ApiOperation,
@@ -37,31 +39,96 @@ import {
 @ApiSecurity('api-key')
 @Controller('posts')
 export class PostController {
+  private readonly logger = new Logger(PostController.name);
   constructor(private readonly postService: PostService) {}
+
+  @Get('test-cloudinary')
+  @ApiOperation({ summary: 'Test Cloudinary connection' })
+  async testCloudinary(@Res() res: any) {
+    const cloudinary = require('cloudinary').v2;
+    try {
+      const result = await cloudinary.uploader.upload(
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        { folder: 'esheva-products-test' },
+      );
+      return res.json({
+        success: true,
+        message: 'Cloudinary connection successful',
+        url: result.secure_url,
+      });
+    } catch (error: any) {
+      console.error('[Cloudinary Test] Error:', error.message);
+      return res.status(500).json({
+        success: false,
+        message: 'Cloudinary connection failed',
+        error: error.message,
+      });
+    }
+  }
 
   @Post()
   @UseGuards(JwtGuard)
-  @UseInterceptors(FilesInterceptor('images', 10, { storage }))
+  @UseInterceptors(
+    FilesInterceptor('images', 10, {
+      storage: localStorage,
+      limits: {
+        fileSize: 5 * 1024 * 1024, // 5MB per file
+      },
+    }),
+  )
   @ApiBearerAuth('JWT-auth')
   @ApiCookieAuth('jwt')
-  @ApiOperation({ summary: 'Create a new post/product' })
+  @ApiOperation({
+    summary: 'Create a new fashion product listing',
+    description: `
+      Create a new fashion product with minimal required fields:
+      - **title**: Product name (required)
+      - **price**: Product price (required)
+
+      Optional fashion-specific fields:
+      - **description**: Detailed product info
+      - **location**: Where the product is available
+      - **category**: Clothing, Shoes, Accessories, etc.
+      - **brand**: Brand name
+      - **condition**: New, Like New, Good, Fair
+      - **size**: S, M, L, XL, etc.
+      - **numericSize**: Numeric sizes (e.g., "38", "42")
+      - **color**: Product color
+      - **fabric**: Material information
+      - **styleTags**: Style tags (casual, formal, vintage, etc.)
+      - **pictures**: Product images (2-10 photos recommended)
+    `,
+  })
   @ApiConsumes('multipart/form-data')
   @ApiResponse({
     status: 201,
-    description: 'Post created successfully',
+    description: 'Product created successfully',
     schema: {
       example: {
         id: 'uuid',
-        title: 'iPhone 13 Pro Max',
-        description: 'Brand new iPhone',
-        price: 850000,
+        title: 'Summer Floral Dress',
+        description: 'Beautiful summer dress with floral pattern, made of 100% cotton',
+        price: 45000,
         location: 'Kigali',
-        category: 'Electronics',
+        category: 'Clothing',
+        brand: 'Zara',
+        size: 'M',
+        condition: 'NEW',
+        color: 'BLUE',
+        fabric: '100% Cotton',
+        styleTags: ['casual', 'summer', 'floral'],
         status: 'AVAILABLE',
         createdAt: '2023-01-01T00:00:00.000Z',
-        pictures: [{ id: 'uuid', url: 'https://cloudinary.com/image.jpg' }],
+        pictures: [
+          { id: 'uuid', url: 'https://cloudinary.com/image1.jpg' },
+          { id: 'uuid', url: 'https://cloudinary.com/image2.jpg' },
+        ],
       },
     },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Validation error (e.g., less than 2 images)',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async create(
@@ -71,22 +138,38 @@ export class PostController {
   ) {
     interface UploadedFile extends Express.Multer.File {
       path: string;
+      filename: string;
+    }
+
+    this.logger.log('=== CREATE POST ===');
+    this.logger.log(`User: ${user.id} (${user.phoneNumber})`);
+    this.logger.log(`Body: ${JSON.stringify(createPostDto)}`);
+    this.logger.log(`Files count: ${files?.length || 0}`);
+
+    if (!files || files.length === 0) {
+      this.logger.warn('No files uploaded');
+    } else {
+      files.forEach((file, index) => {
+        this.logger.log(`File ${index + 1}: ${file.originalname} -> ${file.filename} (${file.size} bytes, ${file.mimetype})`);
+      });
     }
 
     const pictures = (files || []).map((file: UploadedFile) => ({
-      url: file.path, // Cloudinary adds path to the file object
+      url: getImageUrl(file),
     }));
 
-    //console.log('Processing post with pictures:', pictures);
+    this.logger.log(`Pictures to save: ${pictures.length}`);
 
-    //console.log('Pictures array:', pictures);
-    return await this.postService.create(
+    const result = await this.postService.create(
       {
         ...createPostDto,
         pictures,
       },
       user,
     );
+    
+    this.logger.log(`Post created successfully: ${result.id}`);
+    return result;
   }
 
   @Get('feed/search')
@@ -153,18 +236,28 @@ export class PostController {
 
   @Patch(':id')
   @UseGuards(JwtGuard)
-  @UseInterceptors(FilesInterceptor('images', 10, { storage: storage }))
+  @UseInterceptors(
+    FilesInterceptor('images', 10, {
+      storage: localStorage,
+      limits: {
+        fileSize: 5 * 1024 * 1024, // 5MB per file
+      },
+    }),
+  )
   @ApiBearerAuth('JWT-auth')
   @ApiCookieAuth('jwt')
   @ApiOperation({
     summary:
-      'Update post details (title, description, price, location, category, status, images)',
+      'Update fashion product details',
     description: `
-      Update post details including title, description, price, location, category, and status.
-      Also supports adding new images to the post (does not replace existing images).
+      Update fashion product details including:
+      - **Basic fields**: title, description, price, location, category
+      - **Fashion fields**: brand, size, numericSize, condition, color, fabric, styleTags
+      - **Status**: AVAILABLE, SOLD_OUT, ARCHIVED
+      - **Images**: Add new images or replace existing ones (if replacePictures=true)
 
-      **Note**: Only the post owner can update the post.
-      **Supported image formats**: JPEG, PNG, WebP (based on Cloudinary configuration)
+      **Note**: Only the product owner can update the product.
+      **Supported image formats**: JPEG, PNG, WebP
       **Maximum images per upload**: 10
     `,
   })
@@ -177,15 +270,22 @@ export class PostController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Post updated successfully',
+    description: 'Product updated successfully',
     schema: {
       example: {
         id: 'uuid',
-        title: 'Updated iPhone 13 Pro Max',
-        description: 'Updated description of the product',
-        price: 850000,
+        title: 'Summer Floral Dress',
+        description: 'Beautiful summer dress with floral pattern, made of 100% cotton. Features a flattering A-line silhouette.',
+        price: 45000,
         location: 'Kigali',
-        category: 'Electronics',
+        category: 'Clothing',
+        brand: 'Zara',
+        size: 'M',
+        numericSize: '38',
+        condition: 'LIKE_NEW',
+        color: 'BLUE',
+        fabric: '100% Cotton',
+        styleTags: ['casual', 'summer', 'floral'],
         status: 'AVAILABLE',
         views: 0,
         soldOutAt: null,
@@ -206,7 +306,11 @@ export class PostController {
         pictures: [
           {
             id: 'uuid',
-            url: 'https://res.cloudinary.com/demo/image/upload/v123456/iphone_abc123.jpg',
+            url: 'https://res.cloudinary.com/demo/image/upload/v123456/dress_abc123.jpg',
+          },
+          {
+            id: 'uuid',
+            url: 'https://res.cloudinary.com/demo/image/upload/v123456/dress_def456.jpg',
           },
         ],
       },
@@ -227,26 +331,42 @@ export class PostController {
   ) {
     interface UploadedFile extends Express.Multer.File {
       path: string;
+      filename: string;
     }
+
+    this.logger.log('=== UPDATE POST ===');
+    this.logger.log(`Post ID: ${id}`);
+    this.logger.log(`User: ${user.id} (${user.phoneNumber})`);
+    this.logger.log(`Body: ${JSON.stringify(updatePostDetailsDto)}`);
+    this.logger.log(`Files count: ${files?.length || 0}`);
 
     // Process uploaded images if any
     if (files && files.length > 0) {
+      this.logger.log(`Uploading new images: ${files.length}`);
+      files.forEach((file, index) => {
+        this.logger.log(`File ${index + 1}: ${file.originalname} -> ${file.filename} (${file.size} bytes, ${file.mimetype})`);
+      });
+
       const pictures = (files as UploadedFile[]).map((file) => ({
-        url: file.path, // Cloudinary adds path to the file object
+        url: getImageUrl(file),
       }));
 
-      // Merge the uploaded pictures with the DTO
       updatePostDetailsDto = {
         ...updatePostDetailsDto,
         pictures: [...(updatePostDetailsDto.pictures || []), ...pictures],
       };
     }
 
-    return await this.postService.updatePostDetails(
+    this.logger.log(`Final update data: ${JSON.stringify(updatePostDetailsDto)}`);
+
+    const result = await this.postService.updatePostDetails(
       id,
       updatePostDetailsDto,
       user,
     );
+
+    this.logger.log(`Post updated successfully: ${result.id}`);
+    return result;
   }
 
   @Get('feed')
@@ -361,19 +481,7 @@ export class PostController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Post not found' })
   async remove(@Param('id') id: string) {
-    const post = await this.postService.findOne(id);
-    if (post.pictures) {
-      for (const picture of post.pictures) {
-        if (picture.url) {
-          const urlParts = picture.url.split('/');
-          const fileName = urlParts[urlParts.length - 1];
-          const publicId = fileName.split('.')[0];
-          await (deleteFromCloudinary as (publicId: string) => Promise<any>)(
-            `esheva-products/${publicId}`,
-          );
-        }
-      }
-    }
+    // Service handles image deletion
     return await this.postService.remove(id);
   }
 }

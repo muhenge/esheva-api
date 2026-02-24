@@ -6,9 +6,14 @@ import {
   IsNotEmpty,
   IsArray,
   ValidateNested,
+  IsEnum,
+  ArrayMinSize,
+  ArrayMaxSize,
+  MaxLength,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Condition, Size, Color } from '../entities/post.entity';
 
 export class CreatePictureDto {
   @ApiProperty({
@@ -21,17 +26,18 @@ export class CreatePictureDto {
 }
 
 export class CreatePostDto {
-  @ApiPropertyOptional({
-    description: 'Title of the post/product',
-    example: 'iPhone 13 Pro Max',
+  @ApiProperty({
+    description: 'Title of the fashion product',
+    example: 'Summer Floral Dress',
   })
   @IsString()
-  @IsOptional()
-  title?: string;
+  @IsNotEmpty()
+  @MaxLength(255)
+  title: string;
 
   @ApiPropertyOptional({
-    description: 'Description of the post/product',
-    example: 'Brand new iPhone 13 Pro Max in excellent condition',
+    description: 'Detailed description including fabric, style, and features',
+    example: 'Beautiful summer dress with floral pattern, made of 100% cotton. Features a flattering A-line silhouette and adjustable straps.',
   })
   @IsString()
   @IsOptional()
@@ -39,7 +45,7 @@ export class CreatePostDto {
 
   @ApiProperty({
     description: 'Price of the product',
-    example: 850000,
+    example: 45000,
     minimum: 0,
   })
   @IsNumber()
@@ -57,19 +63,87 @@ export class CreatePostDto {
   location?: string;
 
   @ApiPropertyOptional({
-    description: 'Category of the product',
-    example: 'Electronics',
+    description: 'Category of the product (Clothing, Shoes, Accessories, etc.)',
+    example: 'Clothing',
   })
   @IsString()
   @IsOptional()
   category?: string;
 
   @ApiPropertyOptional({
-    description: 'Array of picture URLs for the product',
+    description: 'Brand name of the product',
+    example: 'Zara',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  brand?: string;
+
+  @ApiPropertyOptional({
+    description: 'Size of the product (S, M, L, XL, etc.)',
+    enum: Size,
+    example: Size.M,
+  })
+  @IsEnum(Size)
+  @IsOptional()
+  size?: Size;
+
+  @ApiPropertyOptional({
+    description:
+      'Numeric size for shoes or tailored items (e.g., "42", "38", "7.5")',
+    example: '38',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  numericSize?: string;
+
+  @ApiPropertyOptional({
+    description: 'Condition of the product (New, Like New, Good, Fair)',
+    enum: Condition,
+    example: Condition.NEW,
+  })
+  @IsEnum(Condition)
+  @IsOptional()
+  condition?: Condition;
+
+  @ApiPropertyOptional({
+    description: 'Color of the product',
+    enum: Color,
+    example: Color.BLUE,
+  })
+  @IsEnum(Color)
+  @IsOptional()
+  color?: Color;
+
+  @ApiPropertyOptional({
+    description: 'Fabric or material information',
+    example: '100% Cotton',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  fabric?: string;
+
+  @ApiPropertyOptional({
+    description: 'Style tags for better discoverability (casual, formal, vintage, etc.)',
+    example: ['casual', 'summer', 'floral'],
+    type: [String],
+  })
+  @IsArray()
+  @IsOptional()
+  @IsString({ each: true })
+  @ArrayMaxSize(10)
+  styleTags?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Array of picture URLs for the product (minimum 2, maximum 10)',
     type: [CreatePictureDto],
   })
   @IsArray()
   @IsOptional()
+  @ArrayMinSize(2, { message: 'Minimum 2 product images are required' })
+  @ArrayMaxSize(10, { message: 'Maximum 10 images allowed' })
   @ValidateNested({ each: true })
   @Type(() => CreatePictureDto)
   pictures?: CreatePictureDto[];

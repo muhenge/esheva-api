@@ -15,12 +15,17 @@ import { PostEntity } from '../post/entities/post.entity';
 import { ChangePasswordDto } from '../auth/dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { Picture } from '../post/entities/picture.entity';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(PostEntity)
+    private readonly postRepository: Repository<PostEntity>,
+    @InjectRepository(Picture)
+    private readonly pictureRepository: Repository<Picture>,
   ) {}
 
   registerUser = async (data: CreateUserDto) => {
@@ -257,10 +262,9 @@ export class UsersService {
     const { page = 1, limit = 10 } = paginationDto || {};
     const skip = (page - 1) * limit;
 
+    // First, get the user without posts
     const user = await this.userRepository
       .createQueryBuilder('user')
-      .leftJoinAndSelect('user.posts', 'post')
-      .leftJoinAndSelect('post.pictures', 'picture')
       .select([
         'user.id',
         'user.firstName',
@@ -278,26 +282,11 @@ export class UsersService {
         'user.isApproved',
         'user.createdAt',
         'user.updatedAt',
-        'post.id',
-        'post.title',
-        'post.description',
-        'post.price',
-        'post.location',
-        'post.status',
-        'post.category',
-        'post.createdAt',
-        'post.updatedAt',
-        'picture.id',
-        'picture.url',
-        //'picture.createdAt',
       ])
       .where(
         'user.id = :id AND user.isActive = true AND user.isBlocked = false AND user.isDeleted = false',
         { id },
       )
-      .orderBy('post.createdAt', 'DESC')
-      .skip(skip)
-      .take(limit)
       .getOne();
 
     if (!user) {
@@ -320,18 +309,18 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    const totalPosts = await this.userRepository
-      .createQueryBuilder('user')
-      .leftJoin('user.posts', 'post')
-      .where(
-        'user.id = :id AND user.isActive = true AND user.isBlocked = false AND user.isDeleted = false',
-        { id },
-      )
-      .getCount();
+    // Get posts with pictures in a separate optimized query
+    const [posts, totalPosts] = await this.postRepository.findAndCount({
+      where: { authorId: id },
+      relations: ['pictures'],
+      order: { createdAt: 'DESC' },
+      skip,
+      take: limit,
+    });
 
     return {
       ...user,
-      posts: user.posts || [],
+      posts: posts || [],
       pagination: {
         total: totalPosts,
         page,
@@ -347,7 +336,16 @@ export class UsersService {
   ): Promise<{ message: string; user: Partial<User> }> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      select: ['id', 'firstName', 'lastName', 'username', 'email', 'profileImage', 'isDeleted', 'isBlocked'],
+      select: [
+        'id',
+        'firstName',
+        'lastName',
+        'username',
+        'email',
+        'profileImage',
+        'isDeleted',
+        'isBlocked',
+      ],
     });
 
     if (!user) {

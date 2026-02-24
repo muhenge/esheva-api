@@ -3,16 +3,76 @@ import { AppModule } from './app.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 
-import { ValidationPipe } from '@nestjs/common';
-import { Logger } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
 // @ts-ignore - Using require for better compatibility with cookie-parser
 const cookieParser = require('cookie-parser');
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { INestApplication } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { join } from 'path';
+import { configureCloudinary } from './config/storage.config';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const logger = new Logger('Main');
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: true,
+  });
   const configService = app.get(ConfigService);
+
+  // Configure storage (Cloudinary or local based on env)
+  configureCloudinary();
+
+  // Serve static files from uploads directory (for local storage mode)
+  app.useStaticAssets(join(process.cwd(), 'uploads'), {
+    prefix: '/uploads/',
+  });
+  
+  // Request logging middleware
+  app.use((req: Request, res: Response, next: () => void) => {
+    const start = Date.now();
+
+    // Set extended timeouts for image uploads
+    req.setTimeout(180000);
+    res.setTimeout(180000);
+
+    res.on('finish', () => {
+      const duration = Date.now() - start;
+      logger.log(`${req.method} ${req.path} - ${res.statusCode} (${duration}ms)`);
+    });
+
+    next();
+  });
+
+  // Multer error handler middleware (must be before other middleware)
+  app.use((err: any, req: Request, res: Response, next: (err?: any) => void) => {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      logger.error(`File size limit exceeded: ${err.message}`);
+      return res.status(400).json({
+        statusCode: 400,
+        message: 'File size too large. Maximum size is 5MB per file.',
+        error: 'Bad Request',
+      });
+    }
+    if (err.message && err.message.includes('image')) {
+      logger.error(`File type error: ${err.message}`);
+      return res.status(400).json({
+        statusCode: 400,
+        message: err.message,
+        error: 'Bad Request',
+      });
+    }
+    if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      logger.error(`Unexpected file: ${err.message}`);
+      return res.status(400).json({
+        statusCode: 400,
+        message: 'Too many files uploaded. Maximum is 10 files.',
+        error: 'Bad Request',
+      });
+    }
+    next(err);
+  });
+  
   app.use(helmet());
   app.use((req: any, res: any, next: any) => {
     // Skip API key validation for Swagger documentation routes
@@ -26,7 +86,7 @@ async function bootstrap() {
 
     const apiKey = req.headers['x-api-key'];
     const expectedKey = configService.get('API_KEY');
-    console.log('Header:', apiKey, 'Expected:', expectedKey);
+    
     if (apiKey !== expectedKey) {
       return res.status(401).send('Unauthorized');
     }
@@ -58,7 +118,7 @@ async function bootstrap() {
     .setTitle('Esheva API')
     .setDescription(
       `The Esheva API documentation - A marketplace platform for buying and selling products
-      
+
 ## 🚀 Quick Start Registration
 
 ### Individual Account (4 fields)
@@ -80,7 +140,7 @@ Perfect for businesses:
 ### 2. OAuth Authentication (Social Login)
 Supports one-click authentication via:
 - **Google**: Sign in with Google account
-- **Microsoft**: Sign in with Microsoft/Azure AD account  
+- **Microsoft**: Sign in with Microsoft/Azure AD account
 - **Apple**: Sign in with Apple ID
 
 #### OAuth Features:
@@ -135,9 +195,11 @@ Optimized for mobile applications with minimal required fields and simple JSON s
     },
   });
 
-  const logger = new Logger('Main');
+  const server = await app.listen(8090);
 
-  await app.listen(8090);
+  // Set server-level timeouts
+  server.timeout = 180000; // 3 minutes
+  server.headersTimeout = 180000; // 3 minutes
 
   logger.log(`Application is running on: ${await app.getUrl()}`);
 }
