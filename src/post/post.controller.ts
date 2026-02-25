@@ -22,7 +22,7 @@ import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
-import { upload, getImageUrl, configureCloudinary } from '../config/storage.config';
+import { upload, storage, getImageUrl, configureCloudinary } from '../config/storage.config';
 import {
   ApiTags,
   ApiOperation,
@@ -70,7 +70,7 @@ export class PostController {
   @UseGuards(JwtGuard)
   @UseInterceptors(
     FilesInterceptor('images', 10, {
-      storage: localStorage,
+      storage: storage,
       limits: {
         fileSize: 5 * 1024 * 1024, // 5MB per file
       },
@@ -238,7 +238,7 @@ export class PostController {
   @UseGuards(JwtGuard)
   @UseInterceptors(
     FilesInterceptor('images', 10, {
-      storage: localStorage,
+      storage: storage,
       limits: {
         fileSize: 5 * 1024 * 1024, // 5MB per file
       },

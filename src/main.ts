@@ -31,10 +31,15 @@ async function bootstrap() {
   // Request logging middleware
   app.use((req: Request, res: Response, next: () => void) => {
     const start = Date.now();
+    (req as any)._startTime = start; // Track start time for error handlers
 
-    // Set extended timeouts for image uploads
-    req.setTimeout(180000);
-    res.setTimeout(180000);
+    // Set timeouts - 30 seconds for uploads (should be enough)
+    req.setTimeout(30000);
+    res.setTimeout(30000);
+
+    req.on('timeout', () => {
+      logger.warn(`⏰ Request timeout after ${Date.now() - start}ms for ${req.method} ${req.path}`);
+    });
 
     res.on('finish', () => {
       const duration = Date.now() - start;
@@ -46,16 +51,19 @@ async function bootstrap() {
 
   // Multer error handler middleware (must be before other middleware)
   app.use((err: any, req: Request, res: Response, next: (err?: any) => void) => {
+    const startTime = (req as any)._startTime || Date.now();
+    const duration = Date.now() - startTime;
+    
     if (err.code === 'LIMIT_FILE_SIZE') {
-      logger.error(`File size limit exceeded: ${err.message}`);
+      logger.error(`❌ File size limit exceeded after ${duration}ms: ${err.message}`);
       return res.status(400).json({
         statusCode: 400,
-        message: 'File size too large. Maximum size is 5MB per file.',
+        message: 'File size too large. Maximum size is 2MB per file. Please compress images before uploading.',
         error: 'Bad Request',
       });
     }
     if (err.message && err.message.includes('image')) {
-      logger.error(`File type error: ${err.message}`);
+      logger.error(`❌ File type error after ${duration}ms: ${err.message}`);
       return res.status(400).json({
         statusCode: 400,
         message: err.message,
@@ -63,10 +71,27 @@ async function bootstrap() {
       });
     }
     if (err.code === 'LIMIT_UNEXPECTED_FILE') {
-      logger.error(`Unexpected file: ${err.message}`);
+      logger.error(`❌ Unexpected file after ${duration}ms: ${err.message}`);
       return res.status(400).json({
         statusCode: 400,
         message: 'Too many files uploaded. Maximum is 10 files.',
+        error: 'Bad Request',
+      });
+    }
+    if (err.code === 'LIMIT_FILE_COUNT') {
+      logger.error(`❌ File count limit exceeded after ${duration}ms: ${err.message}`);
+      return res.status(400).json({
+        statusCode: 400,
+        message: 'Too many files. Maximum is 10 files.',
+        error: 'Bad Request',
+      });
+    }
+    // Log multer errors but don't handle them here
+    if (err.name === 'MulterError') {
+      logger.error(`❌ Multer error after ${duration}ms: ${err.code} - ${err.message}`);
+      return res.status(400).json({
+        statusCode: 400,
+        message: `Upload error: ${err.message}`,
         error: 'Bad Request',
       });
     }
@@ -110,7 +135,14 @@ async function bootstrap() {
   // });
   app.use(cookieParser()); // Using cookie-parser middleware
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
+    new ValidationPipe({ 
+      whitelist: true, 
+      forbidNonWhitelisted: false, // Don't reject unknown properties - let the DTO handle validation
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
   );
 
   // Swagger Configuration

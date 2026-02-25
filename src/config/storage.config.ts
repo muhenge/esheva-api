@@ -43,18 +43,23 @@ if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
-const localStorage = diskStorage({
+const getLocalStorage = () => diskStorage({
   destination: (req, file, cb) => {
+    console.log(`[LocalStorage] Destination request for file: ${file.originalname}`);
     cb(null, UPLOADS_DIR);
   },
   filename: (req, file, cb) => {
+    console.log(`[LocalStorage] Generating filename for: ${file.originalname}, mimetype: ${file.mimetype}`);
     const uniqueSuffix = uuidv4();
     const ext = extname(file.originalname);
-    cb(null, `${uniqueSuffix}${ext}`);
+    const filename = `${uniqueSuffix}${ext}`;
+    console.log(`[LocalStorage] Generated filename: ${filename}`);
+    cb(null, filename);
   },
 });
 
 // ============ EXPORT STORAGE BASED ON CONFIG ============
+// Use getter to avoid initialization order issues
 export const storage = USE_CLOUDINARY
   ? new CloudinaryStorage({
       cloudinary,
@@ -63,12 +68,24 @@ export const storage = USE_CLOUDINARY
         allowed_formats: cloudinaryUploadOptions.allowed_formats,
       }),
     })
-  : localStorage;
+  : getLocalStorage();
 
 export const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
+    fileSize: 2 * 1024 * 1024, // 2MB max per file (reduced for emulator)
+    files: 10, // max 10 files
+  },
+  fileFilter: (req: any, file: any, cb: any) => {
+    const allowedTypes = /jpeg|jpg|png|webp/;
+    const fileExt = allowedTypes.test(extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (fileExt && mimetype) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed (jpeg, jpg, png, webp)'));
+    }
   },
 });
 

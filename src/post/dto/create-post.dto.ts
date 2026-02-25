@@ -134,6 +134,17 @@ export class CreatePostDto {
   @IsOptional()
   @IsString({ each: true })
   @ArrayMaxSize(10)
+  @Transform(({ value }) => {
+    // Handle both JSON string and comma-separated string from FormData
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value.split(',').map((s: string) => s.trim());
+      }
+    }
+    return value;
+  })
   styleTags?: string[];
 
   @ApiPropertyOptional({
