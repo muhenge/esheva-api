@@ -4,15 +4,16 @@ import { CloudinaryStorage } from 'multer-storage-cloudinary';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const multer = require('multer');
 import { diskStorage } from 'multer';
-import { v4 as uuidv4 } from 'uuid';
 import { extname } from 'path';
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
+
 
 // Check if we should use Cloudinary (production) or local storage (development)
-const USE_CLOUDINARY = process.env.USE_CLOUDINARY === 'true' || 
-  (process.env.CLOUDINARY_CLOUD_NAME && 
-   process.env.CLOUDINARY_API_KEY && 
+const USE_CLOUDINARY = process.env.USE_CLOUDINARY === 'true' ||
+  (process.env.CLOUDINARY_CLOUD_NAME &&
+   process.env.CLOUDINARY_API_KEY &&
    process.env.CLOUDINARY_API_SECRET);
 
 // ============ CLOUDINARY CONFIGURATION ============
@@ -50,7 +51,7 @@ const getLocalStorage = () => diskStorage({
   },
   filename: (req, file, cb) => {
     console.log(`[LocalStorage] Generating filename for: ${file.originalname}, mimetype: ${file.mimetype}`);
-    const uniqueSuffix = uuidv4();
+    const uniqueSuffix = randomUUID();
     const ext = extname(file.originalname);
     const filename = `${uniqueSuffix}${ext}`;
     console.log(`[LocalStorage] Generated filename: ${filename}`);
@@ -80,7 +81,7 @@ export const upload = multer({
     const allowedTypes = /jpeg|jpg|png|webp/;
     const fileExt = allowedTypes.test(extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
-    
+
     if (fileExt && mimetype) {
       return cb(null, true);
     } else {

@@ -3,7 +3,6 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from '../users/dto/login.dto';
-import { v4 as uuidv4 } from 'uuid';
 import { CreateUserDto } from '../users/dto/createUser.dto';
 import { ProfileDto } from './dto/profile.dto';
 import { User } from '../users/entities/user.entity';
