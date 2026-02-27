@@ -12,7 +12,7 @@ import {
   ArrayMinSize,
   MaxLength,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { PostStatus, Condition, Size, Color } from '../entities/post.entity';
 
@@ -47,6 +47,13 @@ export class UpdatePostDetailsDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
+  @Transform(({ value }) => {
+    // Convert empty string or null to undefined (don't validate)
+    if (value === '' || value === null || value === undefined) {
+      return undefined;
+    }
+    return Number(value);
+  })
   price?: number;
 
   @ApiPropertyOptional({
