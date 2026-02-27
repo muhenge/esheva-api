@@ -21,6 +21,7 @@ import {
   PostCursorPaginatedResult,
 } from './types/post.types';
 import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
+import { SearchProductsDto } from './dto/search-products.dto';
 
 @Injectable()
 export class PostService {
@@ -412,17 +413,11 @@ export class PostService {
     return result;
   }
 
-  async searchAvailableProducts(q: string, page = 1, limit = 20): Promise<PostPaginatedResult> {
-    // // Create a cache key based on search parameters
-    // const cacheKey = `search_available_products_${q || 'all'}_${page}_${limit}`;
-    //
-    // // Try to get from cache first
-    // let cachedResult = await this.cacheManager.get(cacheKey);
-    // if (cachedResult) {
-    //   return cachedResult as PostPaginatedResult;
-    // }
-
-    limit = Math.min(limit, 50);
+  async searchAvailableProducts(filters: SearchProductsDto): Promise<PostPaginatedResult> {
+    const { q, category, brand, size, color, location, minPrice, maxPrice, styleTags, page = 1, limit = 20 } = filters;
+    
+    const safeLimit = Math.min(limit, 50);
+    
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.pictures', 'picture')
@@ -433,17 +428,61 @@ export class PostService {
         { isActive: true, isBlocked: false, isDeleted: false },
       );
 
+    // Search by keyword (title, description, brand, category)
     if (q) {
       queryBuilder.andWhere(
-        '(author.firstName LIKE :q OR author.lastName LIKE :q OR author.phoneNumber LIKE :q)',
+        '(post.title LIKE :q OR post.description LIKE :q OR post.brand LIKE :q OR post.category LIKE :q)',
         { q: `%${q}%` },
       );
     }
 
+    // Filter by category
+    if (category) {
+      queryBuilder.andWhere('post.category = :category', { category });
+    }
+
+    // Filter by brand
+    if (brand) {
+      queryBuilder.andWhere('post.brand = :brand', { brand });
+    }
+
+    // Filter by size
+    if (size) {
+      queryBuilder.andWhere('post.size = :size', { size });
+    }
+
+    // Filter by color
+    if (color) {
+      queryBuilder.andWhere('post.color = :color', { color });
+    }
+
+    // Filter by location
+    if (location) {
+      queryBuilder.andWhere('post.location LIKE :location', { location: `%${location}%` });
+    }
+
+    // Filter by price range
+    if (minPrice !== undefined) {
+      queryBuilder.andWhere('post.price >= :minPrice', { minPrice });
+    }
+    if (maxPrice !== undefined) {
+      queryBuilder.andWhere('post.price <= :maxPrice', { maxPrice });
+    }
+
+    // Filter by style tags
+    if (styleTags && styleTags.length > 0) {
+      const styleConditions = styleTags.map((tag, index) => `post.styleTags LIKE :styleTag${index}`);
+      const styleParams: any = {};
+      styleTags.forEach((tag, index) => {
+        styleParams[`styleTag${index}`] = `%${tag}%`;
+      });
+      queryBuilder.andWhere(`(${styleConditions.join(' OR ')})`, styleParams);
+    }
+
     queryBuilder
       .orderBy('post.createdAt', 'DESC')
-      .skip((page - 1) * limit)
-      .take(limit);
+      .skip((page - 1) * safeLimit)
+      .take(safeLimit);
 
     const [data, total] = await queryBuilder.getManyAndCount();
 
@@ -451,11 +490,8 @@ export class PostService {
       data,
       total,
       page,
-      lastPage: Math.ceil(total / limit),
+      lastPage: Math.ceil(total / safeLimit),
     };
-
-    // // Cache the result for 15 seconds (shorter for search results)
-    // await this.cacheManager.set(cacheKey, result, 15000);
 
     return result;
   }

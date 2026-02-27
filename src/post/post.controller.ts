@@ -23,6 +23,7 @@ import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
 import { upload, storage, getImageUrl, configureCloudinary } from '../config/storage.config';
+import { SearchProductsDto } from './dto/search-products.dto';
 import {
   ApiTags,
   ApiOperation,
@@ -173,45 +174,74 @@ export class PostController {
   }
 
   @Get('feed/search')
-  @ApiOperation({ summary: 'Search available products' })
-  @ApiQuery({ name: 'q', description: 'Search query', example: 'iPhone' })
-  @ApiQuery({
-    name: 'page',
-    description: 'Page number',
-    example: 1,
-    required: false,
+  @ApiOperation({ 
+    summary: 'Search and filter products',
+    description: `
+Search and filter products with multiple criteria:
+
+**Search Options:**
+- **q**: Keyword search (title, description, brand, category)
+- **category**: Filter by category (Clothing, Shoes, Accessories, etc.)
+- **brand**: Filter by brand name
+- **size**: Filter by size (XS, S, M, L, XL, XXL, ONE_SIZE)
+- **color**: Filter by color
+- **location**: Filter by location
+- **minPrice**: Minimum price filter
+- **maxPrice**: Maximum price filter
+- **styleTags**: Filter by style tags (casual, formal, vintage, etc.)
+
+**Pagination:**
+- **page**: Page number (default: 1)
+- **limit**: Items per page (default: 20, max: 50)
+
+**Examples:**
+- Search dresses: \`?q=dress\`
+- Filter by category and price: \`?category=Clothing&minPrice=10000&maxPrice=50000\`
+- Filter by size and color: \`?size=M&color=BLUE\`
+- Search brand: \`?q=Zara&category=Clothing\`
+    `,
   })
-  @ApiQuery({
-    name: 'limit',
-    description: 'Items per page',
-    example: 20,
-    required: false,
-  })
+  @ApiQuery({ name: 'q', description: 'Search keyword', required: false, example: 'dress' })
+  @ApiQuery({ name: 'category', description: 'Filter by category', required: false, example: 'Clothing' })
+  @ApiQuery({ name: 'brand', description: 'Filter by brand', required: false, example: 'Zara' })
+  @ApiQuery({ name: 'size', description: 'Filter by size', required: false, enum: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'ONE_SIZE'] })
+  @ApiQuery({ name: 'color', description: 'Filter by color', required: false, enum: ['BLACK', 'WHITE', 'RED', 'BLUE', 'GREEN', 'YELLOW', 'ORANGE', 'PURPLE', 'PINK', 'BROWN', 'GRAY', 'BEIGE', 'NAVY', 'GOLD', 'SILVER', 'MULTICOLOR', 'OTHER'] })
+  @ApiQuery({ name: 'location', description: 'Filter by location', required: false, example: 'Kigali' })
+  @ApiQuery({ name: 'minPrice', description: 'Minimum price', required: false, example: 10000, type: Number })
+  @ApiQuery({ name: 'maxPrice', description: 'Maximum price', required: false, example: 100000, type: Number })
+  @ApiQuery({ name: 'styleTags', description: 'Filter by style tags (comma-separated)', required: false, example: 'casual,summer' })
+  @ApiQuery({ name: 'page', description: 'Page number', required: false, example: 1, type: Number })
+  @ApiQuery({ name: 'limit', description: 'Items per page', required: false, example: 20, type: Number })
   @ApiResponse({
     status: 200,
     description: 'Search results retrieved successfully',
     schema: {
       example: {
-        data: [],
-        pagination: {
-          total: 0,
-          page: 1,
-          limit: 20,
-          totalPages: 0,
-        },
+        data: [
+          {
+            id: 'uuid',
+            title: 'Summer Floral Dress',
+            description: 'Beautiful summer dress...',
+            price: 45000,
+            category: 'Clothing',
+            brand: 'Zara',
+            size: 'M',
+            color: 'BLUE',
+            condition: 'NEW',
+            location: 'Kigali',
+            pictures: [{ id: 'uuid', url: '/uploads/abc123.jpg' }],
+          }
+        ],
+        total: 50,
+        page: 1,
+        lastPage: 3,
       },
     },
   })
   async searchFeed(
-    @Query('q') q: string,
-    @Query('page') page = 1,
-    @Query('limit') limit = 20,
+    @Query() filters: SearchProductsDto,
   ): Promise<any> {
-    return await this.postService.searchAvailableProducts(
-      q,
-      Number(page),
-      Number(limit),
-    );
+    return await this.postService.searchAvailableProducts(filters);
   }
 
   @Patch(':id/status')

@@ -63,3 +63,4 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 ecosystem.config.js
 
 .vercel
+esheva-api.postman_collection.json
