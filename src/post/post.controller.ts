@@ -180,7 +180,7 @@ export class PostController {
 Search and filter products with multiple criteria:
 
 **Search Options:**
-- **q**: Keyword search (title, description, brand, category)
+- **q**: Keyword search (title, description, brand, category, **seller name, username, phone**)
 - **category**: Filter by category (Clothing, Shoes, Accessories, etc.)
 - **brand**: Filter by brand name
 - **size**: Filter by size (XS, S, M, L, XL, XXL, ONE_SIZE)
@@ -196,6 +196,9 @@ Search and filter products with multiple criteria:
 
 **Examples:**
 - Search dresses: \`?q=dress\`
+- Search seller by name: \`?q=John Doe\`
+- Search seller by username: \`?q=johndoe\`
+- Search seller by phone: \`?q=+250788123456\`
 - Filter by category and price: \`?category=Clothing&minPrice=10000&maxPrice=50000\`
 - Filter by size and color: \`?size=M&color=BLUE\`
 - Search brand: \`?q=Zara&category=Clothing\`

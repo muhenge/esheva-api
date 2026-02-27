@@ -428,11 +428,11 @@ export class PostService {
         { isActive: true, isBlocked: false, isDeleted: false },
       );
 
-    // Case-insensitive search by keyword (title, description, brand, category)
+    // Case-insensitive search by keyword (title, description, brand, category, seller info)
     if (q) {
       const searchPattern = `%${q.toLowerCase()}%`;
       queryBuilder.andWhere(
-        '(LOWER(post.title) LIKE :q OR LOWER(post.description) LIKE :q OR LOWER(post.brand) LIKE :q OR LOWER(post.category) LIKE :q)',
+        '(LOWER(post.title) LIKE :q OR LOWER(post.description) LIKE :q OR LOWER(post.brand) LIKE :q OR LOWER(post.category) LIKE :q OR LOWER(author.firstName) LIKE :q OR LOWER(author.lastName) LIKE :q OR LOWER(author.username) LIKE :q OR LOWER(author.phoneNumber) LIKE :q)',
         { q: searchPattern },
       );
     }
