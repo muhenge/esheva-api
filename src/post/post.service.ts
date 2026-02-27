@@ -428,37 +428,38 @@ export class PostService {
         { isActive: true, isBlocked: false, isDeleted: false },
       );
 
-    // Search by keyword (title, description, brand, category)
+    // Case-insensitive search by keyword (title, description, brand, category)
     if (q) {
+      const searchPattern = `%${q.toLowerCase()}%`;
       queryBuilder.andWhere(
-        '(post.title LIKE :q OR post.description LIKE :q OR post.brand LIKE :q OR post.category LIKE :q)',
-        { q: `%${q}%` },
+        '(LOWER(post.title) LIKE :q OR LOWER(post.description) LIKE :q OR LOWER(post.brand) LIKE :q OR LOWER(post.category) LIKE :q)',
+        { q: searchPattern },
       );
     }
 
-    // Filter by category
+    // Case-insensitive filter by category
     if (category) {
-      queryBuilder.andWhere('post.category = :category', { category });
+      queryBuilder.andWhere('LOWER(post.category) = :category', { category: category.toLowerCase() });
     }
 
-    // Filter by brand
+    // Case-insensitive filter by brand
     if (brand) {
-      queryBuilder.andWhere('post.brand = :brand', { brand });
+      queryBuilder.andWhere('LOWER(post.brand) = :brand', { brand: brand.toLowerCase() });
     }
 
-    // Filter by size
+    // Filter by size (enum, exact match)
     if (size) {
       queryBuilder.andWhere('post.size = :size', { size });
     }
 
-    // Filter by color
+    // Filter by color (enum, exact match)
     if (color) {
       queryBuilder.andWhere('post.color = :color', { color });
     }
 
-    // Filter by location
+    // Case-insensitive filter by location
     if (location) {
-      queryBuilder.andWhere('post.location LIKE :location', { location: `%${location}%` });
+      queryBuilder.andWhere('LOWER(post.location) LIKE :location', { location: `%${location.toLowerCase()}%` });
     }
 
     // Filter by price range
@@ -469,12 +470,12 @@ export class PostService {
       queryBuilder.andWhere('post.price <= :maxPrice', { maxPrice });
     }
 
-    // Filter by style tags
+    // Case-insensitive filter by style tags
     if (styleTags && styleTags.length > 0) {
-      const styleConditions = styleTags.map((tag, index) => `post.styleTags LIKE :styleTag${index}`);
+      const styleConditions = styleTags.map((tag, index) => `LOWER(post.styleTags) LIKE :styleTag${index}`);
       const styleParams: any = {};
       styleTags.forEach((tag, index) => {
-        styleParams[`styleTag${index}`] = `%${tag}%`;
+        styleParams[`styleTag${index}`] = `%${tag.toLowerCase()}%`;
       });
       queryBuilder.andWhere(`(${styleConditions.join(' OR ')})`, styleParams);
     }
