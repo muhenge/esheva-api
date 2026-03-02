@@ -118,6 +118,14 @@ export class PostService {
     return post;
   }
 
+  async trackView(id: string, checkAuthorStatus = true): Promise<PostEntity> {
+    const post = await this.findOne(id, checkAuthorStatus);
+
+    await this.postRepository.increment({ id: post.id }, 'views', 1);
+
+    return this.findOne(id, checkAuthorStatus);
+  }
+
   async remove(id: string): Promise<void> {
     const post = await this.postRepository.findOne({
       where: { id },

@@ -501,6 +501,20 @@ Search and filter products with multiple criteria:
     return await this.postService.findOne(id);
   }
 
+  @Post(':id/view')
+  @ApiOperation({
+    summary: 'Track a post detail view and return updated post data',
+  })
+  @ApiParam({ name: 'id', description: 'Post ID', example: 'uuid-string' })
+  @ApiResponse({
+    status: 200,
+    description: 'Post view tracked successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Post not found' })
+  async trackView(@Param('id') id: string) {
+    return await this.postService.trackView(id);
+  }
+
   @Delete(':id')
   @UseGuards(JwtGuard)
   @ApiBearerAuth('JWT-auth')
