@@ -33,6 +33,13 @@ export class PostService {
     // @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
+  private addViewCount(post: PostEntity): PostEntity & { viewCount: number } {
+    return {
+      ...post,
+      viewCount: Number(post.views ?? 0),
+    };
+  }
+
   async create(createPostDto: CreatePostDto, user: User): Promise<PostEntity> {
     const post = this.postRepository.create({
       ...createPostDto,
@@ -63,18 +70,19 @@ export class PostService {
       throw new NotFoundException('Post not found after creation');
     }
 
-    return foundPost;
+    return this.addViewCount(foundPost);
   }
 
   async findAll(includeInactiveAuthors = false): Promise<PostEntity[]> {
     if (includeInactiveAuthors) {
       // Admin functionality - return all posts regardless of author status
-      return this.postRepository.find({
+      const posts = await this.postRepository.find({
         relations: ['pictures', 'author'],
       });
+      return posts.map((post) => this.addViewCount(post));
     } else {
       // Default behavior - only return posts from active, non-blocked, non-deleted authors
-      return this.postRepository.find({
+      const posts = await this.postRepository.find({
         where: {
           author: {
             isActive: true,
@@ -84,6 +92,7 @@ export class PostService {
         },
         relations: ['pictures', 'author'],
       });
+      return posts.map((post) => this.addViewCount(post));
     }
   }
 
@@ -115,7 +124,7 @@ export class PostService {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
 
-    return post;
+    return this.addViewCount(post);
   }
 
   async trackView(id: string, checkAuthorStatus = true): Promise<PostEntity> {
@@ -177,7 +186,7 @@ export class PostService {
       }
     }
     await this.postRepository.save(post);
-    return post;
+    return this.addViewCount(post);
   }
 
   async updatePostDetails(
@@ -287,7 +296,7 @@ export class PostService {
       throw new NotFoundException(`Post with ID ${id} not found after update`);
     }
 
-    return updatedPost;
+    return this.addViewCount(updatedPost);
   }
 
   async findAvailableProducts(): Promise<PostEntity[]> {
@@ -315,7 +324,7 @@ export class PostService {
     // // Cache the result for 30 seconds
     // await this.cacheManager.set(cacheKey, result, 30000);
 
-    return result;
+    return result.map((post) => this.addViewCount(post));
   }
 
   async findAvailableProductsPaginated(page = 1, limit = 20): Promise<PostPaginatedResult> {
@@ -345,7 +354,7 @@ export class PostService {
     });
 
     const result = {
-      data,
+      data: data.map((post) => this.addViewCount(post)),
       total,
       page,
       lastPage: Math.ceil(total / limit),
@@ -410,7 +419,7 @@ export class PostService {
     }
 
     const result = {
-      data: results,
+      data: results.map((post) => this.addViewCount(post)),
       hasNext,
       nextCursor: hasNext ? results[results.length - 1]?.id : null
     };
@@ -496,7 +505,7 @@ export class PostService {
     const [data, total] = await queryBuilder.getManyAndCount();
 
     const result = {
-      data,
+      data: data.map((post) => this.addViewCount(post)),
       total,
       page,
       lastPage: Math.ceil(total / safeLimit),

@@ -3,6 +3,7 @@ import {
   Injectable,
   UnauthorizedException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { User, AccountType } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -318,9 +319,16 @@ export class UsersService {
       take: limit,
     });
 
+    const postsWithViewCount = (posts || []).map((post) => ({
+      ...post,
+      viewCount: Number(post.views ?? 0),
+    }));
+
+    Logger.log('Posts with view count:', postsWithViewCount);
+
     return {
       ...user,
-      posts: posts || [],
+      posts: postsWithViewCount,
       pagination: {
         total: totalPosts,
         page,
