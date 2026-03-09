@@ -1,479 +1,300 @@
-# Esheva API 🛍️
+# Esheva API
 
-[![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
-[![NestJS](https://img.shields.io/badge/NestJS-10+-red.svg)](https://nestjs.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5+-blue.svg)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-blue.svg)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+Esheva API is a NestJS + TypeScript backend for a marketplace app with:
+- Individual and shop accounts
+- JWT cookie-based authentication
+- OAuth (Google, Microsoft, Apple)
+- Product/post listing management with image uploads
+- Post view tracking (`views` + `viewCount` in payloads)
 
-A modern, scalable marketplace API built with NestJS, TypeScript, and PostgreSQL. Designed for e-commerce platforms supporting both individual sellers and business accounts.
+## Tech Stack
+- NestJS 11
+- TypeScript 5
+- TypeORM 0.3
+- PostgreSQL 15
+- Swagger/OpenAPI
+- Multer + Cloudinary (or local uploads)
+- Docker + docker-compose
 
-## 📖 Table of Contents
+## Table of Contents
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Environment Variables](#environment-variables)
+- [Production Deployment](#production-deployment)
+- [Run Locally](#run-locally)
+- [Run with Docker](#run-with-docker)
+- [Database Migrations and Seed](#database-migrations-and-seed)
+- [API Access and Security](#api-access-and-security)
+- [Main Endpoints](#main-endpoints)
+- [View Tracking](#view-tracking)
+- [Scripts](#scripts)
+- [Troubleshooting](#troubleshooting)
 
-- [Esheva API 🛍️](#esheva-api-️)
-  - [📖 Table of Contents](#-table-of-contents)
-  - [🚀 Features](#-features)
-    - [Core Functionality](#core-functionality)
-    - [Technical Features](#technical-features)
-  - [📚 API Documentation](#-api-documentation)
-    - [Interactive Documentation](#interactive-documentation)
-    - [Quick API Reference](#quick-api-reference)
-  - [⚡ Quick Start](#-quick-start)
-    - [Using Docker (Recommended)](#using-docker-recommended)
-    - [Local Development](#local-development)
-  - [👥 Account Types](#-account-types)
-    - [Individual Account (Personal Sellers)](#individual-account-personal-sellers)
-    - [Shop Account (Businesses)](#shop-account-businesses)
-  - [🔐 Authentication](#-authentication)
-    - [Traditional Authentication](#traditional-authentication)
-    - [OAuth Authentication](#oauth-authentication)
-    - [API Security](#api-security)
-  - [🛠️ Installation](#️-installation)
-    - [Prerequisites](#prerequisites)
-    - [Optional OAuth Configuration](#optional-oauth-configuration)
-  - [🔧 Development](#-development)
-    - [Available Scripts](#available-scripts)
-    - [Docker Development](#docker-development)
-  - [🚀 Production Deployment](#-production-deployment)
-    - [Environment Setup](#environment-setup)
-    - [Production Checklist](#production-checklist)
-  - [🗄️ Database Management](#️-database-management)
-    - [Migrations](#migrations)
-    - [Database Schema](#database-schema)
-  - [🧪 Testing](#-testing)
-    - [Running Tests](#running-tests)
-    - [API Testing](#api-testing)
-    - [Example API Test](#example-api-test)
-  - [📱 Mobile Integration](#-mobile-integration)
-    - [Mobile SDKs](#mobile-sdks)
-  - [🤝 Contributing](#-contributing)
-    - [Development Workflow](#development-workflow)
-    - [Code Standards](#code-standards)
-  - [📄 License](#-license)
-  - [🆘 Support](#-support)
-    - [Documentation](#documentation)
+## Project Structure
 
-## 🚀 Features
-
-### Core Functionality
-- **Dual Account System**: Individual sellers and business/shop accounts
-- **Simplified Registration**: Minimal required fields for fast onboarding
-- **Secure Authentication**: JWT-based auth with refresh tokens
-- **OAuth Integration**: Google, Microsoft, and Apple Sign-In support
-- **Product Management**: Full CRUD operations for marketplace listings
-- **Image Handling**: Cloudinary integration for optimized image storage
-- **Mobile-First API**: Optimized for mobile applications
-
-### Technical Features
-- **TypeScript**: Full type safety and modern JavaScript features
-- **Database Migrations**: Version-controlled database schema changes
-- **API Documentation**: Interactive Swagger/OpenAPI documentation
-- **Docker Support**: Containerized development and deployment
-- **Input Validation**: Comprehensive request validation with class-validator
-- **Error Handling**: Structured error responses with proper HTTP status codes
-- **Security**: Helmet.js, CORS, API key authentication
-
-## 📚 API Documentation
-
-### Interactive Documentation
-- **Development**: [http://localhost:8090/api/docs](http://localhost:8090/api/docs)
-- **Production**: [https://your-domain.com/api/docs](https://your-domain.com/api/docs)
-
-### Quick API Reference
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/auth/signup` | POST | Register new account (Individual/Shop) |
-| `/api/auth/signin` | POST | Login with phone/password |
-| `/api/auth/profile` | GET | Get user profile |
-| `/api/auth/google` | GET | Google OAuth login |
-| `/api/auth/microsoft` | GET | Microsoft OAuth login |
-| `/api/auth/apple` | GET | Apple OAuth login |
-
-## ⚡ Quick Start
-
-### Using Docker (Recommended)
-
-```bash
-# Clone the repository
-git clone https://github.com/muhenge/esheva-api.git
-cd esheva-api
-
-# Start development environment
-./run.sh dev-start
-
-# API will be available at http://localhost:8090
-# Documentation at http://localhost:8090/api/docs
+```text
+src/
+  auth/          Authentication, JWT guards, OAuth strategies
+  users/         User profiles and account management
+  post/          Product posts, feeds, search, images, views
+  config/        Database and storage configuration
+  migrations/    TypeORM migrations
 ```
 
-### Local Development
+## Prerequisites
+- Node.js 18+
+- npm 9+
+- PostgreSQL 15+ (if running locally without Docker)
+- Docker + Docker Compose (optional, recommended)
+
+## Environment Variables
+Create your local env file:
 
 ```bash
-# Install dependencies
-npm install
-
-# Set up environment
 cp .env.example .env
-# Edit .env with your configuration
-
-# Run migrations
-npm run migration:run
-
-# Start development server
-npm run start:dev
 ```
 
-## 👥 Account Types
-
-### Individual Account (Personal Sellers)
-Perfect for individuals selling personal items or small-scale operations.
-
-**Required Fields (4):**
-- `firstName` - Person's first name
-- `lastName` - Person's last name
-- `phoneNumber` - Contact phone number
-- `password` - Account password
-
-**Example Registration:**
-```json
-{
-  "accountType": "INDIVIDUAL",
-  "firstName": "John",
-  "lastName": "Doe",
-  "phoneNumber": "+250788123456",
-  "password": "password123"
-}
-```
-
-### Shop Account (Businesses)
-Designed for businesses, boutiques, and commercial sellers.
-
-**Required Fields (3):**
-- `shopName` - Business/shop name
-- `shopPhone` - Business phone number
-- `password` - Account password
-
-**Example Registration:**
-```json
-{
-  "accountType": "SHOP",
-  "shopName": "Fashion Boutique Rwanda",
-  "shopPhone": "+250788123456",
-  "password": "password123"
-}
-```
-
-## 🔐 Authentication
-
-### Traditional Authentication
-- **Registration**: Phone-based account creation
-- **Login**: Phone number and password
-- **Security**: JWT tokens with HTTP-only cookies
-- **Session Management**: Automatic token refresh
-
-### OAuth Authentication
-- **Google**: One-click Google account login
-- **Microsoft**: Microsoft/Azure AD integration
-- **Apple**: Sign in with Apple ID
-- **Auto-linking**: Connects OAuth accounts to existing users
-
-### API Security
-All endpoints require an API key in the `x-api-key` header (except documentation).
-
-## 🛠️ Installation
-
-### Prerequisites
-- **Node.js** 18+ ([Download](https://nodejs.org/))
-- **PostgreSQL** 15+ ([Download](https://www.postgresql.org/download/))
-- *epm*sl
-`a    git clone https://github.com/muhenge/esheva-api.git
-   cd esheva-api
-3.`**CofureEnvinen**
- ```bah
-cevxamplev
- ``
-
-4.**DaabasSeup**
- ```ba
-#Rmigrato
-pumgrto*:rna
-      Seeding the Database
-# italda(pinl)
-npued
- `
-
-##⚙️Cigrat
-To seed the database with initial data:
-###bRequiasdEnvnro e`tVarbes
-
-env
-atabas Cofigur
-DB_H-ST=olhos
-DB_PORT=5432
-DB_USERNAME=ptrs
-DB_PSSWORD=yr_psswrd
-DB_NAME=sh_i
-DB_SSL=fe
-
-hiJWs Configurarooj
-JWT_SECRE`=y`ub_jw_neciea_kly
-JWT_EXPIRATION_TIME=3600
-JW#_REFRESH_SECRET=your_refresh_secret
-JWT_REFRESH_EXPIRATION_TIME=604800
-
-# API Security
-API_KEY=your_api_key
-
-# Cloudinary (Image Storage)
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
-
-### Optional OAuth Configuration
+Important variables (from `.env.example`):
 
 ```env
-# Google OAuth
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
+# App
+PORT=3000
+
+# Database
+DB_TYPE=postgres
+DB_HOST=db
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=password
+DB_NAME=esheva_api
+DB_SSL=false
+
+# Security
+API_KEY=your_api_key_here
+JWT_SECRET=your_jwt_secret_key
+JWT_EXPIRATION_TIME=3600
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key
+JWT_REFRESH_EXPIRATION_TIME=604800
+
+# Storage
+USE_CLOUDINARY=false
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+
+# Frontend (OAuth redirect target)
+FRONTEND_URL=http://localhost:3000
+
+# OAuth (optional)
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
 GOOGLE_CALLBACK_URL=http://localhost:8090/api/auth/google/callback
-
-# Microsoft OAuth
-MICROSOFT_CLIENT_ID=your_microsoft_client_id
-MICROSOFT_CLIENT_SECRET=your_microsoft_client_secret
+MICROSOFT_CLIENT_ID=...
+MICROSOFT_CLIENT_SECRET=...
 MICROSOFT_CALLBACK_URL=http://localhost:8090/api/auth/microsoft/callback
-
-# Apple OAuth
-APPLE_CLIENT_ID=your_apple_client_id
-APPLE_TEAM_ID=your_apple_team_id
-APPLE_KEY_ID=your_apple_key_id
+APPLE_CLIENT_ID=...
+APPLE_TEAM_ID=...
+APPLE_KEY_ID=...
 APPLE_PRIVATE_KEY_LOCATION=./apple-private-key.p8
 APPLE_CALLBACK_URL=http://localhost:8090/api/auth/apple/callback
 ```
 
-## 🔧 Development
+Notes:
+- The app currently listens on port `8090` in `src/main.ts`.
+- Every API request (except Swagger docs) must include `x-api-key`.
+- For Neon Postgres in production, use your Neon host/user/password/database in `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, and `DB_NAME`.
+- Set `DB_SSL=true` for Neon in production.
 
-### Available Scripts
+## Production Deployment
 
-```bash
-# Development
-npm run start:dev          # Start with hot reload
-npm run start:debug        # Start with debugging
+Production API docs (Swagger):
+- `https://esheva-api.vercel.app/api/docs`
 
-# Building
-npm run build              # Build for production
-npm run start:prod         # Start production build
+Production notes:
+- Platform: Vercel
+- Database: Neon PostgreSQL
+- Ensure production environment variables are configured in Vercel project settings.
 
-# Database
-npm run migration:generate # Generate new migration
-npm run migration:run      # Run pending migrations
-npm run migration:revert   # Revert last migration
-npm run seed              # Seed database
+Example Neon production DB settings:
 
-# Code Quality
-npm run lint              # Lint code
-npm run format            # Format with Prettier
-npm run test              # Run unit tests
-npm run test:e2e          # Run e2e tests
+```env
+DB_TYPE=postgres
+DB_HOST=<your-neon-host>
+DB_PORT=5432
+DB_USERNAME=<your-neon-username>
+DB_PASSWORD=<your-neon-password>
+DB_NAME=<your-neon-database>
+DB_SSL=true
 ```
 
-### Docker Development
+## Run Locally
 
 ```bash
-# Development environment
-./run.sh dev              # Start dev containers
-./run.sh dev-start        # Start + run migrations
-./run.sh dev-down         # Stop dev containers
-
-# Production environment
-./run.sh build            # Build production image
-./run.sh up               # Start production containers
-./run.sh down             # Stop containers
-./run.sh logs             # View logs
-
-# Database operations
-./run.sh migrate:run      # Run migrations
-./run.sh migrate:generate MigrationName  # Generate migration
-./run.sh seed             # Seed database
-```
-
-## 🚀 Production Deployment
-
-### Environment Setup
-
-1. **Configure Production Environment**
-   ```bash
-   # Set NODE_ENV
-   NODE_ENV=production
-   
-   # Use production database
-   DB_HOST=your_production_db_host
-   DB_SSL=true
-   
-   # Set secure JWT secrets
-   JWT_SECRET=your_secure_jwt_secret
-   JWT_REFRESH_SECRET=your_secure_refresh_secret
-   ```
-
-2. **Deploy with Docker**
-   ```bash
-   # Build production image
-   docker build -t esheva-api .
-   
-   # Run with docker-compose
-   docker-compose up -d
-   ```
-
-3. **Run Migrations**
-   ```bash
-   # In production environment
-   npm run migration:run
-   ```
-
-### Production Checklist
-- [ ] Set strong JWT secrets
-- [ ] Configure SSL for database
-- [ ] Set up proper CORS origins
-- [ ] Configure OAuth callback URLs
-- [ ] Set up monitoring and logging
-- [ ] Configure backup strategy
-
-## 🗄️ Database Management
-
-### Migrations
-
-```bash
-# Generate migration from entity changes
-npm run migration:generate src/migrations/YourMigrationName
-
-# Create empty migration
-npm run migration:create src/migrations/YourMigrationName
-
-# Run pending migrations
+npm install
+cp .env.example .env
+# edit .env
 npm run migration:run
-
-# Revert last migration
-npm run migration:revert
-
-# Show migration status
-npm run migration:show
+npm run start:dev
 ```
 
-### Database Schema
+API base URL:
+- `http://localhost:8090/api`
 
-The API uses PostgreSQL with the following main entities:
-- **Users**: Individual and shop accounts
-- **Posts**: Product listings
-- **Pictures**: Product images
+Swagger docs:
+- `http://localhost:8090/api/docs`
 
-## 🧪 Testing
+## Run with Docker
 
-### Running Tests
+### Quick start
 
 ```bash
-# Unit tests
-npm run test
+./run.sh dev-start
+```
 
-# E2E tests
+This will:
+- Build and start `api-dev` + `db`
+- Wait for PostgreSQL to be healthy
+- Run pending migrations
+
+### Manual docker commands
+
+```bash
+./run.sh up         # production compose file
+./run.sh down
+./run.sh logs
+
+./run.sh dev        # dev compose
+./run.sh dev-down
+```
+
+Default docker ports:
+- API: `8090`
+- Postgres: host `5433` -> container `5432`
+
+## Database Migrations and Seed
+
+Local npm commands:
+
+```bash
+npm run migration:generate -- src/migrations/YourMigrationName
+npm run migration:create -- src/migrations/YourMigrationName
+npm run migration:run
+npm run migration:revert
+npm run migration:show
+npm run seed
+```
+
+Docker helper commands:
+
+```bash
+./run.sh migrate:generate YourMigrationName
+./run.sh migrate:create YourMigrationName
+./run.sh migrate:run
+./run.sh migrate:revert
+./run.sh migrate:show
+./run.sh seed
+```
+
+## API Access and Security
+
+### Required API key
+All routes (except docs) require:
+
+```http
+x-api-key: <API_KEY from .env>
+```
+
+### Auth model
+- Login sets JWT cookies (access + refresh)
+- Protected routes use `JwtGuard`
+- Some endpoints also support Bearer auth in Swagger
+
+### Global API prefix
+All endpoints are under `/api`.
+
+## Main Endpoints
+
+### Auth (`/api/auth`)
+- `POST /signup` - Register individual or shop account
+- `POST /signin` - Login
+- `GET /refresh` - Refresh JWT token
+- `DELETE /logout` - Logout
+- `GET /profile` - Current user profile (auth)
+- `PUT /change-password` - Change password (auth)
+- `POST /forgot-password` - Request reset code
+- `POST /reset-password` - Reset password
+- `GET /google`, `/google/callback` - Google OAuth
+- `GET /microsoft`, `/microsoft/callback` - Microsoft OAuth
+- `GET /apple`, `/apple/callback` - Apple OAuth
+
+### Users (`/api/users`)
+- `POST /register` - Alternative registration endpoint
+- `GET /profile/:id` - Public profile + paginated user posts (auth)
+- `PATCH /profile` - Update own profile (auth)
+- `DELETE /delete-account` - Soft-delete account (auth)
+
+### Posts (`/api/posts`)
+- `POST /` - Create post with image upload (auth)
+- `PATCH /:id` - Update post details/images (auth, owner only)
+- `PATCH /:id/status` - Update post status (auth, owner only)
+- `GET /feed` - Paginated available products
+- `GET /feed/cursor` - Cursor-based feed
+- `GET /feed/search` - Filtered search
+- `GET /:id` - Get post details
+- `POST /:id/view` - Track a product view and return updated post
+- `DELETE /:id` - Delete post (auth)
+- `GET /test-cloudinary` - Cloudinary connectivity test
+
+## View Tracking
+- `PostEntity` stores `views` (integer counter).
+- API responses now include both:
+  - `views` (DB field)
+  - `viewCount` (frontend-friendly alias)
+- `POST /api/posts/:id/view` increments views atomically.
+- `viewCount` is included in feed, detail, and user profile post payloads.
+
+## Scripts
+
+```bash
+# App lifecycle
+npm run start
+npm run start:dev
+npm run start:debug
+npm run build
+npm run start:prod
+
+# Quality and tests
+npm run lint
+npm run format
+npm run test
+npm run test:watch
+npm run test:cov
 npm run test:e2e
 
-# Test coverage
-npm run test:cov
-
-# Watch mode
-npm run test:watch
+# DB
+npm run migration:generate
+npm run migration:create
+npm run migration:run
+npm run migration:revert
+npm run migration:show
+npm run seed
 ```
 
-### API Testing
+## Troubleshooting
 
-Use the interactive Swagger documentation at `/api/docs` or tools like:
-- **Postman**: Import the OpenAPI specification
-- **cURL**: Command-line testing
-- **Insomnia**: REST client
+- `401 Unauthorized` on every endpoint:
+  - Ensure `x-api-key` header matches `API_KEY` in `.env`.
 
-### Example API Test
+- OAuth routes return `503`:
+  - Configure the corresponding OAuth environment variables.
 
-```bash
-# Register individual account
-curl -X POST "http://localhost:8090/api/auth/signup" \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: YOUR_API_KEY" \
-  -d '{
-    "accountType": "INDIVIDUAL",
-    "firstName": "John",
-    "lastName": "Doe",
-    "phoneNumber": "+250788123456",
-    "password": "password123"
-  }'
-```
+- Image upload issues:
+  - Check `USE_CLOUDINARY` and Cloudinary credentials.
+  - In local mode, uploaded files are served from `/uploads`.
 
-## 📱 Mobile Integration
+- Database connection errors:
+  - Confirm `DB_*` values and PostgreSQL availability.
+  - For Docker, ensure containers are running and healthy.
 
-The API is optimized for mobile applications with:
-
-- **Minimal Registration**: Only essential fields required
-- **Fast Responses**: Optimized database queries
-- **Image Optimization**: Automatic image resizing and compression
-- **Offline Support**: Structured for offline-first mobile apps
-- **Push Notifications**: Ready for notification integration
-
-### Mobile SDKs
-- **React Native**: Full compatibility
-- **Flutter**: Dart HTTP client support
-- **Native iOS/Android**: Standard HTTP/REST integration
-
-## 🤝 Contributing
-
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
-
-### Development Workflow
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Add tests for new functionality
-5. Ensure all tests pass (`npm run test`)
-6. Commit your changes (`git commit -m 'Add amazing feature'`)
-7. Push to th*: [http://localhost:8090/api/docs](http://localhost:8090/api/docs)
-- **Swagger Guide**: [SWAGGER_GUIDE.md](SWAGGER_GUIDE.md)
-- **OAuth Setup**: [OAUTH_SETUP.md](OAUTH_SETUP.md)
-- **Account Types**: [ACCOUNT_TYPES_GUIDE.md](ACCOUNT_TYPES_GUIDE.md)
-
-
----
-
-<div align="center">
-
-**Built with ❤️ for the marketplace community**
-
-[Website](https://esheva.com) • [Documentation](http://localhost:8090/api/docs) • [GitHub](https://github.com/muhenge/esheva-api)
-
-</div>e branch (`git push origin feature/amazing-feature`)
-1. Open a Pull Request
-
-### Code Standards
-
-- **TypeScript**: Strict type checking enabled
-- **ESLint**: Airbnb configuration with NestJS rules
-- **Prettier**: Automatic code formatting
-- **Conventional Commits**: Structured commit messages
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-### Documentation
-- **API Docs*
-To lint and fix code style issues:
-
-```bash
-npm run lint
-```
-
-To format code with Prettier:
-
-```bash
-npm run format
-```
+- Port confusion:
+  - Server is configured to listen on `8090` in current code.
