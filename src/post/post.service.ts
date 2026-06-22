@@ -49,8 +49,6 @@ export class PostService {
 
     const savedPost = await this.postRepository.save(post);
 
-    Logger.log('savedPost ------>', savedPost);
-
     if (createPostDto.pictures && createPostDto.pictures.length > 0) {
       const pictures = createPostDto.pictures.map((picture) =>
         this.pictureRepository.create({
@@ -100,7 +98,6 @@ export class PostService {
     let post: PostEntity | null;
 
     if (checkAuthorStatus) {
-      // Only return post if author is active, not blocked, and not deleted
       post = await this.postRepository.findOne({
         where: {
           id,
@@ -149,7 +146,7 @@ export class PostService {
       const imageUrls = post.pictures
         .filter(p => p.url)
         .map(p => p.url);
-      
+
       try {
         await deleteMultipleImages(imageUrls);
       } catch (error: any) {
@@ -262,7 +259,7 @@ export class PostService {
           const imageUrls = post.pictures
             .filter(p => p.url)
             .map(p => p.url);
-          
+
           try {
             await deleteMultipleImages(imageUrls);
           } catch (error: any) {
@@ -432,9 +429,9 @@ export class PostService {
 
   async searchAvailableProducts(filters: SearchProductsDto): Promise<PostPaginatedResult> {
     const { q, category, brand, size, color, location, minPrice, maxPrice, styleTags, page = 1, limit = 20 } = filters;
-    
+
     const safeLimit = Math.min(limit, 50);
-    
+
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.pictures', 'picture')

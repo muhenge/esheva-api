@@ -27,7 +27,7 @@ async function bootstrap() {
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads/',
   });
-  
+
   // Request logging middleware
   app.use((req: Request, res: Response, next: () => void) => {
     const start = Date.now();
@@ -53,7 +53,7 @@ async function bootstrap() {
   app.use((err: any, req: Request, res: Response, next: (err?: any) => void) => {
     const startTime = (req as any)._startTime || Date.now();
     const duration = Date.now() - startTime;
-    
+
     if (err.code === 'LIMIT_FILE_SIZE') {
       logger.error(`❌ File size limit exceeded after ${duration}ms: ${err.message}`);
       return res.status(400).json({
@@ -97,7 +97,7 @@ async function bootstrap() {
     }
     next(err);
   });
-  
+
   app.use(helmet());
   app.use((req: any, res: any, next: any) => {
     // Skip API key validation for Swagger documentation routes
@@ -111,7 +111,7 @@ async function bootstrap() {
 
     const apiKey = req.headers['x-api-key'];
     const expectedKey = configService.get('API_KEY');
-    
+
     if (apiKey !== expectedKey) {
       return res.status(401).send('Unauthorized');
     }
@@ -135,8 +135,8 @@ async function bootstrap() {
   // });
   app.use(cookieParser()); // Using cookie-parser middleware
   app.useGlobalPipes(
-    new ValidationPipe({ 
-      whitelist: true, 
+    new ValidationPipe({
+      whitelist: true,
       forbidNonWhitelisted: false, // Don't reject unknown properties - let the DTO handle validation
       transform: true,
       transformOptions: {
