@@ -4,7 +4,7 @@ export class ProfileDto {
   lastName: string;
   email: string;
   phoneNumber?: string;
-  profilePicture?: string;
+  profileImage?: string;
   createdAt: Date;
   updatedAt: Date;
 

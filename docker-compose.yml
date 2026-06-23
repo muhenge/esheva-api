@@ -4,11 +4,17 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: development
+    command: npm run start:dev
     ports:
       - '8090:8090'
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
     env_file:
       - .env
     environment:
+      NODE_ENV: development
       # default to the docker service name - can be overridden in .env
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}

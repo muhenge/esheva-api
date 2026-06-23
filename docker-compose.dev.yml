@@ -8,6 +8,7 @@ services:
     env_file:
       - .env
     environment:
+      NODE_ENV: development
       # default to the docker service name - can be overridden in .env
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}

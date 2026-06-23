@@ -9,7 +9,11 @@ import {
   Delete,
   Req,
   Patch,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CreateUserDto } from './dto/createUser.dto';
 import { UsersService } from './users.service';
 import { JwtGuard } from '../auth/guards/auth.guard';
@@ -17,6 +21,7 @@ import { PaginationDto } from './dto/pagination.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { Request } from 'express';
+import { storage, getImageUrl } from '../config/storage.config';
 import {
   ApiTags,
   ApiOperation,
@@ -25,6 +30,8 @@ import {
   ApiCookieAuth,
   ApiSecurity,
   ApiParam,
+  ApiConsumes,
+  ApiBody,
 } from '@nestjs/swagger';
 
 @ApiTags('users')
@@ -152,5 +159,54 @@ export class UsersController {
   ) {
     const userId = req.user?.['sub'];
     return await this.usersService.updateProfile(userId, updateProfileDto);
+  }
+
+  @Post('profile/image')
+  @UseGuards(JwtGuard)
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: storage,
+      limits: {
+        fileSize: 5 * 1024 * 1024, // 5MB limit
+      },
+    }),
+  )
+  @ApiBearerAuth('JWT-auth')
+  @ApiCookieAuth('jwt')
+  @ApiOperation({
+    summary: 'Upload user profile image/avatar',
+    description: 'Uploads a profile image for the authenticated user and updates their profile.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        image: {
+          type: 'string',
+          format: 'binary',
+          description: 'Profile image file (jpeg, png, webp)',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Profile image uploaded successfully',
+  })
+  @ApiResponse({ status: 400, description: 'Bad Request - No file uploaded or invalid format' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async uploadProfileImage(
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
+  ) {
+    if (!file) {
+      throw new BadRequestException('No image file uploaded');
+    }
+
+    const userId = req.user?.['sub'];
+    const imageUrl = getImageUrl(file);
+
+    return await this.usersService.updateProfile(userId, { profileImage: imageUrl });
   }
 }
