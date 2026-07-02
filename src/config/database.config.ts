@@ -19,14 +19,19 @@ const getDatabaseConfig = (
   };
 
   const useSSL = getEnv('DB_SSL', 'false') === 'true' || isProduction;
+  const databaseUrl = getEnv('DATABASE_URL');
 
   return {
     type: 'postgres',
-    host: getEnv('DB_HOST', 'localhost'),
-    port: parseInt(getEnv('DB_PORT', '5432'), 10),
-    username: getEnv('DB_USERNAME'),
-    password: getEnv('DB_PASSWORD'),
-    database: getEnv('DB_NAME'),
+    ...(databaseUrl
+      ? { url: databaseUrl }
+      : {
+          host: getEnv('DB_HOST', 'localhost'),
+          port: parseInt(getEnv('DB_PORT', '5432'), 10),
+          username: getEnv('DB_USERNAME'),
+          password: getEnv('DB_PASSWORD'),
+          database: getEnv('DB_NAME'),
+        }),
     entities: [__dirname + '/../**/*.entity{.ts,.js}'],
     migrations: [__dirname + '/../migrations/*{.ts,.js}'],
     synchronize: false,
