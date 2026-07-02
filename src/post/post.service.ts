@@ -40,6 +40,19 @@ export class PostService {
     };
   }
 
+  private async deletePostImagesFromStorage(pictures: Picture[] | undefined, errorLogPrefix = 'Error deleting images'): Promise<void> {
+    if (!pictures || pictures.length === 0) return;
+
+    const imageUrls = pictures.filter((p) => p.url).map((p) => p.url);
+    if (imageUrls.length === 0) return;
+
+    try {
+      await deleteMultipleImages(imageUrls);
+    } catch (error: any) {
+      console.error(`${errorLogPrefix}:`, error.message);
+    }
+  }
+
   async create(createPostDto: CreatePostDto, user: User): Promise<PostEntity> {
     const post = this.postRepository.create({
       ...createPostDto,
@@ -141,18 +154,8 @@ export class PostService {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
 
-    if (post.pictures && post.pictures.length > 0) {
-      // Delete images
-      const imageUrls = post.pictures
-        .filter(p => p.url)
-        .map(p => p.url);
-
-      try {
-        await deleteMultipleImages(imageUrls);
-      } catch (error: any) {
-        console.error('Error deleting images:', error.message);
-      }
-    }
+    // Delete images from storage
+    await this.deletePostImagesFromStorage(post.pictures);
 
     await this.postRepository.delete(id);
   }
@@ -255,16 +258,8 @@ export class PostService {
       // If replacePictures is true, remove existing pictures first
       if (updatePostDetailsDto.replacePictures) {
         if (post.pictures && post.pictures.length > 0) {
-          // Delete old images
-          const imageUrls = post.pictures
-            .filter(p => p.url)
-            .map(p => p.url);
-
-          try {
-            await deleteMultipleImages(imageUrls);
-          } catch (error: any) {
-            console.error('Error deleting old images:', error.message);
-          }
+          // Delete old images from storage
+          await this.deletePostImagesFromStorage(post.pictures, 'Error deleting old images');
 
           // Remove old pictures from database
           await this.pictureRepository.remove(post.pictures);

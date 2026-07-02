@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
 
-export class AddAccountTypeFields1733246000000 implements MigrationInterface {
+export class AddAccountTypeFields1770627079391 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     // Create account type enum
     await queryRunner.query(`
