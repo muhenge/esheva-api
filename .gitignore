@@ -64,3 +64,7 @@ ecosystem.config.js
 
 .vercel
 esheva-api.postman_collection.json
+LOGIN_TROUBLESHOOTING.md
+START_DEV.md
+SEARCH_API_DOCS.md
+SEARCH_QUICKSTART.md
