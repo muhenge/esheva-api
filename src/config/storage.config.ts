@@ -11,10 +11,14 @@ import { randomUUID } from 'crypto';
 
 
 // Check if we should use Cloudinary (production) or local storage (development)
-const USE_CLOUDINARY = process.env.USE_CLOUDINARY === 'true' ||
-  (process.env.CLOUDINARY_CLOUD_NAME &&
-   process.env.CLOUDINARY_API_KEY &&
-   process.env.CLOUDINARY_API_SECRET);
+const USE_CLOUDINARY =
+  process.env.USE_CLOUDINARY === 'true' &&
+  Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET &&
+      process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloudinary_cloud_name',
+  );
 
 // ============ CONSTANTS & ALLOWED FORMATS ============
 export const ALLOWED_IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
@@ -108,10 +112,10 @@ export const upload = multer(imageUploadOptions);
 
 // ============ HELPER FUNCTIONS ============
 export const getImageUrl = (file: Express.Multer.File): string => {
-  if (USE_CLOUDINARY) {
+  if (USE_CLOUDINARY && (file as any).path?.startsWith('http')) {
     return (file as any).path; // Cloudinary URL
   } else {
-    const filename = (file as any).filename;
+    const filename = (file as any).filename || (file as any).path || (file as any).originalname;
     return `/uploads/${filename}`; // Local URL
   }
 };
