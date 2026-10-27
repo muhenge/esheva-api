@@ -113,6 +113,9 @@ export class PostEntity {
   @Column({ type: 'integer', default: 0 })
   views: number;
 
+  @Column({ type: 'integer', default: 0 })
+  likes: number;
+
   @Column({
     type: 'enum',
     enum: PostStatus,

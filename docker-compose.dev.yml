@@ -20,7 +20,8 @@ services:
       - /usr/src/app/node_modules
     command: npm run start:dev
     depends_on:
-      - db
+      db:
+        condition: service_healthy
   db:
     # switched to postgres for the app (codebase uses postgres)
     image: postgres:15-alpine

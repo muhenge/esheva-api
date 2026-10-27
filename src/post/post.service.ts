@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   Logger,
+  OnModuleInit,
   // Inject,
 } from '@nestjs/common';
 // import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -24,7 +25,9 @@ import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 import { SearchProductsDto } from './dto/search-products.dto';
 
 @Injectable()
-export class PostService {
+export class PostService implements OnModuleInit {
+  private readonly logger = new Logger(PostService.name);
+
   constructor(
     @InjectRepository(PostEntity)
     private readonly postRepository: Repository<PostEntity>,
@@ -33,10 +36,25 @@ export class PostService {
     // @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
-  private addViewCount(post: PostEntity): PostEntity & { viewCount: number } {
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.postRepository.query(
+        'ALTER TABLE "posts" ADD COLUMN IF NOT EXISTS "likes" integer NOT NULL DEFAULT 0',
+      );
+    } catch (error: any) {
+      this.logger.warn(
+        `Could not auto-ensure likes column on posts table: ${error?.message || error}`,
+      );
+    }
+  }
+
+  private addViewCount(
+    post: PostEntity,
+  ): PostEntity & { viewCount: number; likeCount: number } {
     return {
       ...post,
       viewCount: Number(post.views ?? 0),
+      likeCount: Number(post.likes ?? 0),
     };
   }
 
@@ -141,6 +159,24 @@ export class PostService {
     const post = await this.findOne(id, checkAuthorStatus);
 
     await this.postRepository.increment({ id: post.id }, 'views', 1);
+
+    return this.findOne(id, checkAuthorStatus);
+  }
+
+  async likePost(id: string, checkAuthorStatus = true): Promise<PostEntity> {
+    const post = await this.findOne(id, checkAuthorStatus);
+
+    await this.postRepository.increment({ id: post.id }, 'likes', 1);
+
+    return this.findOne(id, checkAuthorStatus);
+  }
+
+  async unlikePost(id: string, checkAuthorStatus = true): Promise<PostEntity> {
+    const post = await this.findOne(id, checkAuthorStatus);
+
+    if ((post.likes ?? 0) > 0) {
+      await this.postRepository.decrement({ id: post.id }, 'likes', 1);
+    }
 
     return this.findOne(id, checkAuthorStatus);
   }

@@ -72,10 +72,6 @@ case "$1" in
         docker-compose -f docker-compose.dev.yml down
         ;;
     dev-start)
-        echo "Stopping any running development containers..."
-        docker-compose -f docker-compose.dev.yml down --remove-orphans
-        echo "Starting development environment and running migrations..."
-        docker-compose -f docker-compose.dev.yml up -d --build
         # Ensure .env exists for dev environment
         if [ ! -f .env ]; then
             if [ -f .env.example ]; then
@@ -85,6 +81,11 @@ case "$1" in
                 echo "Warning: .env not found and .env.example missing — continuing without .env"
             fi
         fi
+
+        echo "Stopping any running development containers..."
+        docker-compose -f docker-compose.dev.yml down --remove-orphans
+        echo "Starting development environment and running migrations..."
+        docker-compose -f docker-compose.dev.yml up -d --build
 
         # Wait for the database service to be ready using pg_isready inside the db container
         echo "Waiting for database to be ready..."

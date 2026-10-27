@@ -322,6 +322,7 @@ export class UsersService {
     const postsWithViewCount = (posts || []).map((post) => ({
       ...post,
       viewCount: Number(post.views ?? 0),
+      likeCount: Number(post.likes ?? 0),
     }));
 
     Logger.log('Posts with view count:', postsWithViewCount);

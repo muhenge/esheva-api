@@ -515,6 +515,34 @@ Search and filter products with multiple criteria:
     return await this.postService.trackView(id);
   }
 
+  @Post(':id/like')
+  @ApiOperation({
+    summary: 'Like a post and return updated post data',
+  })
+  @ApiParam({ name: 'id', description: 'Post ID', example: 'uuid-string' })
+  @ApiResponse({
+    status: 200,
+    description: 'Post liked successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Post not found' })
+  async likePost(@Param('id') id: string) {
+    return await this.postService.likePost(id);
+  }
+
+  @Delete(':id/like')
+  @ApiOperation({
+    summary: 'Unlike a post and return updated post data',
+  })
+  @ApiParam({ name: 'id', description: 'Post ID', example: 'uuid-string' })
+  @ApiResponse({
+    status: 200,
+    description: 'Post unliked successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Post not found' })
+  async unlikePost(@Param('id') id: string) {
+    return await this.postService.unlikePost(id);
+  }
+
   @Delete(':id')
   @UseGuards(JwtGuard)
   @ApiBearerAuth('JWT-auth')
