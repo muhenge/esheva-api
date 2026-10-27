@@ -21,7 +21,7 @@ import { PaginationDto } from './dto/pagination.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { Request } from 'express';
-import { storage, getImageUrl } from '../config/storage.config';
+import { storage, getImageUrl, imageFileFilter, MAX_FILE_SIZE } from '../config/storage.config';
 import {
   ApiTags,
   ApiOperation,
@@ -167,15 +167,16 @@ export class UsersController {
     FileInterceptor('image', {
       storage: storage,
       limits: {
-        fileSize: 5 * 1024 * 1024, // 5MB limit
+        fileSize: MAX_FILE_SIZE, // 10MB limit
       },
+      fileFilter: imageFileFilter,
     }),
   )
   @ApiBearerAuth('JWT-auth')
   @ApiCookieAuth('jwt')
   @ApiOperation({
     summary: 'Upload user profile image/avatar',
-    description: 'Uploads a profile image for the authenticated user and updates their profile.',
+    description: 'Uploads a profile image for the authenticated user and updates their profile (supports JPEG, PNG, WebP, HEIC/HEIF).',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

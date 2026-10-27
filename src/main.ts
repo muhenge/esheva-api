@@ -58,7 +58,7 @@ async function bootstrap() {
       logger.error(`❌ File size limit exceeded after ${duration}ms: ${err.message}`);
       return res.status(400).json({
         statusCode: 400,
-        message: 'File size too large. Maximum size is 2MB per file. Please compress images before uploading.',
+        message: 'File size too large. Maximum size is 10MB per file.',
         error: 'Bad Request',
       });
     }

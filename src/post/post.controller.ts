@@ -22,7 +22,7 @@ import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
-import { upload, storage, getImageUrl, configureCloudinary } from '../config/storage.config';
+import { upload, storage, getImageUrl, configureCloudinary, imageUploadOptions } from '../config/storage.config';
 import { SearchProductsDto } from './dto/search-products.dto';
 import {
   ApiTags,
@@ -69,14 +69,7 @@ export class PostController {
 
   @Post()
   @UseGuards(JwtGuard)
-  @UseInterceptors(
-    FilesInterceptor('images', 10, {
-      storage: storage,
-      limits: {
-        fileSize: 5 * 1024 * 1024, // 5MB per file
-      },
-    }),
-  )
+  @UseInterceptors(FilesInterceptor('images', 10, imageUploadOptions))
   @ApiBearerAuth('JWT-auth')
   @ApiCookieAuth('jwt')
   @ApiOperation({
@@ -98,6 +91,8 @@ export class PostController {
       - **fabric**: Material information
       - **styleTags**: Style tags (casual, formal, vintage, etc.)
       - **pictures**: Product images (2-10 photos recommended)
+
+      **Supported formats**: JPEG, PNG, WebP, HEIC/HEIF (auto-optimized to WebP)
     `,
   })
   @ApiConsumes('multipart/form-data')
@@ -269,14 +264,7 @@ Search and filter products with multiple criteria:
 
   @Patch(':id')
   @UseGuards(JwtGuard)
-  @UseInterceptors(
-    FilesInterceptor('images', 10, {
-      storage: storage,
-      limits: {
-        fileSize: 5 * 1024 * 1024, // 5MB per file
-      },
-    }),
-  )
+  @UseInterceptors(FilesInterceptor('images', 10, imageUploadOptions))
   @ApiBearerAuth('JWT-auth')
   @ApiCookieAuth('jwt')
   @ApiOperation({
@@ -290,7 +278,7 @@ Search and filter products with multiple criteria:
       - **Images**: Add new images or replace existing ones (if replacePictures=true)
 
       **Note**: Only the product owner can update the product.
-      **Supported image formats**: JPEG, PNG, WebP
+      **Supported image formats**: JPEG, PNG, WebP, HEIC/HEIF (auto-optimized to WebP)
       **Maximum images per upload**: 10
     `,
   })
