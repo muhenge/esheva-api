@@ -29,4 +29,4 @@ USER node
 
 EXPOSE 8090
 
-CMD ["sh", "-c", "npm run migration:run:prod && node dist/main"]
+CMD ["node", "dist/main"]

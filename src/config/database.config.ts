@@ -35,7 +35,7 @@ const getDatabaseConfig = (
     entities: [__dirname + '/../**/*.entity{.js,.ts}'],
     migrations: [__dirname + '/../migrations/*{.js,.ts}'],
     synchronize: false,
-    migrationsRun: getEnv('RUN_MIGRATIONS', 'false') === 'true',
+    migrationsRun: getEnv('RUN_MIGRATIONS', 'true') === 'true',
     logging: !isProduction,
     ssl: useSSL ? { rejectUnauthorized: false } : false,
     extra: {
@@ -54,6 +54,8 @@ const databaseConfig = (configService: ConfigService) => ({
   ...getDatabaseConfig(configService),
   autoLoadEntities: true,
   synchronize: process.env.NODE_ENV === 'development',
+  retryAttempts: 10,
+  retryDelay: 3000,
 });
 
 // Export for TypeORM CLI
