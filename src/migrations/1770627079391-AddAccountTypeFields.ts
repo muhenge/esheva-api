@@ -2,23 +2,20 @@ import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
 
 export class AddAccountTypeFields1770627079391 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // Create account type enum
+    // Create account type enum if it does not already exist
     await queryRunner.query(`
-      CREATE TYPE "public"."account_type_enum" AS ENUM ('INDIVIDUAL', 'SHOP')
+      DO $$ BEGIN
+        CREATE TYPE "public"."account_type_enum" AS ENUM ('INDIVIDUAL', 'SHOP');
+      EXCEPTION
+        WHEN duplicate_object THEN null;
+      END $$;
     `);
 
     // Add account type column
-    await queryRunner.addColumn(
-      'users',
-      new TableColumn({
-        name: 'accountType',
-        type: 'enum',
-        enum: ['INDIVIDUAL', 'SHOP'],
-        enumName: 'account_type_enum',
-        default: "'INDIVIDUAL'",
-        isNullable: false,
-      }),
-    );
+    await queryRunner.query(`
+      ALTER TABLE "users"
+      ADD COLUMN IF NOT EXISTS "accountType" "public"."account_type_enum" NOT NULL DEFAULT 'INDIVIDUAL'
+    `);
 
     // Add shop information columns
     await queryRunner.addColumn(

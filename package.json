@@ -21,8 +21,10 @@
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/config/database.config.ts",
     "migration:create": "typeorm-ts-node-commonjs migration:create",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/config/database.config.ts",
+    "migration:run:prod": "typeorm migration:run -d dist/config/database.config.js",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/config/database.config.ts",
     "migration:show": "typeorm-ts-node-commonjs migration:show -d src/config/database.config.ts",
+    "migration:show:prod": "typeorm migration:show -d dist/config/database.config.js",
     "seed": "ts-node src/database/seeders/run-seeds.ts"
   },
   "dependencies": {

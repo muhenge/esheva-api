@@ -1,0 +1,96 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+jobs:
+  test-and-migrate:
+    name: Build, Migrate & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: esheva_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d esheva_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      PORT: 8090
+      DB_TYPE: postgres
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      DB_NAME: esheva_test
+      DB_SSL: 'false'
+      API_KEY: test_api_key
+      JWT_SECRET: test_jwt_secret
+      JWT_EXPIRATION_TIME: 3600
+      JWT_REFRESH_SECRET: test_jwt_refresh_secret
+      JWT_REFRESH_EXPIRATION_TIME: 604800
+      USE_CLOUDINARY: 'false'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run database migrations on clean DB
+        run: npm run migration:run:prod
+
+      - name: Verify migration status
+        run: npm run migration:show:prod
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run E2E tests
+        run: npm run test:e2e
+
+  deploy:
+    name: Deploy to Coolify VPS
+    needs: test-and-migrate
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Coolify Deployment Webhook
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
+            echo "COOLIFY_WEBHOOK_URL secret is not set. Skipping webhook trigger (Coolify GitHub App auto-deploy may handle this)."
+            exit 0
+          fi
+
+          if [ -n "$COOLIFY_TOKEN" ]; then
+            curl --fail --silent --show-error -X GET "$COOLIFY_WEBHOOK_URL" \
+              -H "Authorization: Bearer $COOLIFY_TOKEN"
+          else
+            curl --fail --silent --show-error -X GET "$COOLIFY_WEBHOOK_URL"
+          fi

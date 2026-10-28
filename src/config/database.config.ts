@@ -18,7 +18,7 @@ const getDatabaseConfig = (
       : process.env[key] || defaultValue;
   };
 
-  const useSSL = getEnv('DB_SSL', 'false') === 'true' || isProduction;
+  const useSSL = getEnv('DB_SSL', 'false') === 'true';
   const databaseUrl = getEnv('DATABASE_URL');
 
   return {
@@ -32,10 +32,10 @@ const getDatabaseConfig = (
           password: getEnv('DB_PASSWORD'),
           database: getEnv('DB_NAME'),
         }),
-    entities: [__dirname + '/../**/*.entity{.ts,.js}'],
-    migrations: [__dirname + '/../migrations/*{.ts,.js}'],
+    entities: [__dirname + '/../**/*.entity{.js,.ts}'],
+    migrations: [__dirname + '/../migrations/*{.js,.ts}'],
     synchronize: false,
-    migrationsRun: false,
+    migrationsRun: getEnv('RUN_MIGRATIONS', 'false') === 'true',
     logging: !isProduction,
     ssl: useSSL ? { rejectUnauthorized: false } : false,
     extra: {
