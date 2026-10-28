@@ -247,7 +247,8 @@ Optimized for mobile applications with minimal required fields and simple JSON s
       });
     }
 
-  const server = await app.listen(8090);
+    const port = configService.get<number>('PORT') || 8090;
+    const server = await app.listen(port, '0.0.0.0');
 
   // Set server-level timeouts
   server.timeout = 180000; // 3 minutes
