@@ -303,8 +303,8 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
 
     return {
       message: 'Logged in successfully',
-      accessToken,
-      refreshToken,
+      ...(accessToken ? { accessToken } : {}),
+      ...(refreshToken ? { refreshToken } : {}),
       user,
     };
   }
@@ -325,8 +325,8 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
 
     return {
       message: 'Token refreshed successfully',
-      accessToken,
-      refreshToken,
+      ...(accessToken ? { accessToken } : {}),
+      ...(refreshToken ? { refreshToken } : {}),
     };
   }
 
