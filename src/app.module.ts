@@ -18,7 +18,7 @@ import { Picture } from './post/entities/picture.entity';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', 'src/.env'],
+      envFilePath: ['.env'],
       expandVariables: true,
     }),
     TypeOrmModule.forRootAsync({

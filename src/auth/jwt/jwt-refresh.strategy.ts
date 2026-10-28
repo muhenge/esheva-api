@@ -21,8 +21,14 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         (request: Request) => {
-          return request?.cookies?.['refresh_token'] || null;
+          return (
+            request?.cookies?.['Refresh'] ||
+            request?.cookies?.['refresh_token'] ||
+            (request?.headers?.['x-refresh-token'] as string) ||
+            null
+          );
         },
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
       ]),
       ignoreExpiration: false,
       secretOrKey: jwtRefreshSecret,
@@ -31,7 +37,14 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
   }
 
   async validate(req: Request, payload: JwtPayload): Promise<any> {
-    const refreshToken = req.cookies?.['refresh_token'];
+    const refreshToken =
+      req.cookies?.['Refresh'] ||
+      req.cookies?.['refresh_token'] ||
+      (req.headers?.['x-refresh-token'] as string) ||
+      (req.headers?.authorization?.startsWith('Bearer ')
+        ? req.headers.authorization.substring(7)
+        : null);
+
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token not found');
     }

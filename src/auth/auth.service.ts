@@ -31,9 +31,11 @@ export class AuthService {
         'JWT_EXPIRATION_TIME',
       )}s`,
     });
+    const isProduction = process.env.NODE_ENV === 'production';
+    const secureFlag = isProduction ? '; Secure' : '';
     return `Authentication=${token}; HttpOnly; Path=/; Max-Age=${this.configService.get(
       'JWT_EXPIRATION_TIME',
-    )}`;
+    )}; SameSite=Lax${secureFlag}`;
   }
 
   async getCookieWithJwtRefreshToken(userId: string) {
@@ -45,15 +47,37 @@ export class AuthService {
       )}s`,
     });
     await this.usersService.setCurrentRefreshToken(token, userId);
+    const isProduction = process.env.NODE_ENV === 'production';
+    const secureFlag = isProduction ? '; Secure' : '';
     return `Refresh=${token}; HttpOnly; Path=/; Max-Age=${this.configService.get(
       'JWT_REFRESH_EXPIRATION_TIME',
-    )}`;
+    )}; SameSite=Lax${secureFlag}`;
   }
 
   async getNewAccessAndRefreshToken(userId: string) {
-    const accessTokenCookie = await this.getCookieWithJwtAccessToken(userId);
-    const refreshTokenCookie = await this.getCookieWithJwtRefreshToken(userId);
+    const payload = { sub: userId };
+    const accessToken = this.jwtService.sign(payload, {
+      secret: this.configService.get('JWT_SECRET'),
+      expiresIn: `${this.configService.get('JWT_EXPIRATION_TIME')}s`,
+    });
+    const refreshToken = this.jwtService.sign(payload, {
+      secret: this.configService.get('JWT_REFRESH_SECRET'),
+      expiresIn: `${this.configService.get('JWT_REFRESH_EXPIRATION_TIME')}s`,
+    });
+    await this.usersService.setCurrentRefreshToken(refreshToken, userId);
+
+    const isProduction = process.env.NODE_ENV === 'production';
+    const secureFlag = isProduction ? '; Secure' : '';
+    const accessTokenCookie = `Authentication=${accessToken}; HttpOnly; Path=/; Max-Age=${this.configService.get(
+      'JWT_EXPIRATION_TIME',
+    )}; SameSite=Lax${secureFlag}`;
+    const refreshTokenCookie = `Refresh=${refreshToken}; HttpOnly; Path=/; Max-Age=${this.configService.get(
+      'JWT_REFRESH_EXPIRATION_TIME',
+    )}; SameSite=Lax${secureFlag}`;
+
     return {
+      accessToken,
+      refreshToken,
       accessTokenCookie,
       refreshTokenCookie,
     };
@@ -69,12 +93,13 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const accessTokenCookie = await this.getCookieWithJwtAccessToken(user.id);
-    const refreshTokenCookie = await this.getCookieWithJwtRefreshToken(user.id);
+    const tokens = await this.getNewAccessAndRefreshToken(user.id);
 
     return {
-      accessTokenCookie,
-      refreshTokenCookie,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      accessTokenCookie: tokens.accessTokenCookie,
+      refreshTokenCookie: tokens.refreshTokenCookie,
       user,
     };
   }
@@ -129,12 +154,13 @@ export class AuthService {
       throw new UnauthorizedException('OAuth authentication failed');
     }
 
-    const accessTokenCookie = await this.getCookieWithJwtAccessToken(user.id);
-    const refreshTokenCookie = await this.getCookieWithJwtRefreshToken(user.id);
+    const tokens = await this.getNewAccessAndRefreshToken(user.id);
 
     return {
-      accessTokenCookie,
-      refreshTokenCookie,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      accessTokenCookie: tokens.accessTokenCookie,
+      refreshTokenCookie: tokens.refreshTokenCookie,
       user,
     };
   }

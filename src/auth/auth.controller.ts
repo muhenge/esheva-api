@@ -296,13 +296,15 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { accessTokenCookie, refreshTokenCookie, user } =
+    const { accessToken, refreshToken, accessTokenCookie, refreshTokenCookie, user } =
       await this.authService.login(loginDto);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
 
     return {
       message: 'Logged in successfully',
+      accessToken,
+      refreshToken,
       user,
     };
   }
@@ -316,13 +318,15 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async refresh(@Req() req, @Res({ passthrough: true }) res: Response) {
-    const { accessTokenCookie, refreshTokenCookie } =
+    const { accessToken, refreshToken, accessTokenCookie, refreshTokenCookie } =
       await this.authService.getNewAccessAndRefreshToken(req.user.sub);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
 
     return {
       message: 'Token refreshed successfully',
+      accessToken,
+      refreshToken,
     };
   }
 

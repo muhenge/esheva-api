@@ -10,3 +10,8 @@ docker-compose.yml
 .env
 README.md
 uploads
+*.p8
+*.pem
+*.key
+*.cert
+*.crt

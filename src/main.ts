@@ -98,13 +98,18 @@ async function bootstrap() {
     next(err);
   });
 
+  const isProduction = process.env.NODE_ENV === 'production';
+  const isSwaggerEnabled =
+    !isProduction || configService.get('ENABLE_SWAGGER') === 'true';
+
   app.use(helmet());
   app.use((req: any, res: any, next: any) => {
-    // Skip API key validation for Swagger documentation routes
+    // Skip API key validation for Swagger documentation routes only when Swagger is enabled
     if (
-      req.path.startsWith('/api/docs') ||
-      req.path.includes('swagger') ||
-      req.path.includes('api-docs')
+      isSwaggerEnabled &&
+      (req.path.startsWith('/api/docs') ||
+        req.path.includes('swagger') ||
+        req.path.includes('api-docs'))
     ) {
       return next();
     }
@@ -112,27 +117,40 @@ async function bootstrap() {
     const apiKey = req.headers['x-api-key'];
     const expectedKey = configService.get('API_KEY');
 
-    if (apiKey !== expectedKey) {
+    if (!expectedKey || apiKey !== expectedKey) {
       return res.status(401).send('Unauthorized');
     }
     next();
   });
 
-  app.useGlobalPipes(new ValidationPipe());
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe());
   app.setViewEngine('hbs');
+
+  // CORS configured for Flutter mobile app and trusted web frontends
+  const frontendUrl = configService.get<string>('FRONTEND_URL');
+  const allowedWebOrigins = frontendUrl
+    ? frontendUrl.split(',').map((url) => url.trim())
+    : [];
+
   app.enableCors({
-    origin: true, // Allow all origins with credentials
+    origin: (origin, callback) => {
+      // Native mobile apps (iOS/Android), curl, and server-to-server calls don't send Origin header
+      if (!origin) return callback(null, true);
+      // In development, allow all origins
+      if (!isProduction) return callback(null, true);
+      // In production, allow trusted web frontend origins
+      if (allowedWebOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Blocked by CORS'));
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     preflightContinue: false,
     optionsSuccessStatus: 204,
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key'],
   });
-  // app.useStaticAssets(join(__dirname, '..', 'uploads'), {
-  //   prefix: '/uploads/',
-  // });
+
   app.use(cookieParser()); // Using cookie-parser middleware
   app.useGlobalPipes(
     new ValidationPipe({
@@ -220,12 +238,14 @@ Optimized for mobile applications with minimal required fields and simple JSON s
     )
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
-  });
+    if (isSwaggerEnabled) {
+      const document = SwaggerModule.createDocument(app, config);
+      SwaggerModule.setup('api/docs', app, document, {
+        swaggerOptions: {
+          persistAuthorization: true,
+        },
+      });
+    }
 
   const server = await app.listen(8090);
 
