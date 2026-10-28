@@ -81,29 +81,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Trigger Coolify Deployment Webhook
+      - name: Trigger Coolify Deployment
         env:
           COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
           if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
-            echo "COOLIFY_WEBHOOK_URL secret is not set. Skipping webhook trigger."
+            echo "No COOLIFY_WEBHOOK_URL set — Coolify Auto-Deploy / GitHub Webhook will handle deployment."
             exit 0
           fi
 
-          if [ -z "$COOLIFY_TOKEN" ]; then
-            echo "::error::COOLIFY_TOKEN secret is missing! Coolify requires an API token (Bearer token) with 'deploy' permission to call $COOLIFY_WEBHOOK_URL."
-            exit 1
-          fi
-
-          HTTP_STATUS=$(curl -s -o /tmp/coolify_response.json -w "%{http_code}" -X GET "$COOLIFY_WEBHOOK_URL" \
-            -H "Authorization: Bearer $COOLIFY_TOKEN" \
-            -H "Accept: application/json")
-
-          cat /tmp/coolify_response.json
-          echo ""
-
-          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
-            echo "::error::Coolify webhook failed with HTTP status $HTTP_STATUS"
-            exit 1
+          if [ -n "$COOLIFY_TOKEN" ]; then
+            curl --fail --silent --show-error -X GET "$COOLIFY_WEBHOOK_URL" \
+              -H "Authorization: Bearer $COOLIFY_TOKEN"
+          else
+            curl --fail --silent --show-error -X GET "$COOLIFY_WEBHOOK_URL"
           fi
