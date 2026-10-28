@@ -43,7 +43,6 @@
     "@nestjs/typeorm": "^11.0.0",
     "@sixaphone/nestjs-drizzle": "^1.0.1",
     "@types/passport-google-oauth20": "^2.0.17",
-    "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.2",
     "cache-manager": "^7.2.8",
     "cache-manager-ioredis": "^2.1.0",
