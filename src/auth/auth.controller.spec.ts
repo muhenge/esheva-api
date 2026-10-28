@@ -74,6 +74,8 @@ describe('AuthController', () => {
       const loginDto = { phoneNumber: '+250788123456', password: 'password' };
       const res = { setHeader: jest.fn() } as unknown as Response;
       const loginResult = {
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
         accessTokenCookie: 'access-cookie',
         refreshTokenCookie: 'refresh-cookie',
         user: mockUser,
@@ -83,7 +85,12 @@ describe('AuthController', () => {
       const result = await authController.login(loginDto, res);
 
       expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', ['access-cookie', 'refresh-cookie']);
-      expect(result).toEqual({ message: 'Logged in successfully', user: mockUser });
+      expect(result).toEqual({
+        message: 'Logged in successfully',
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        user: mockUser,
+      });
     });
   });
 
@@ -92,15 +99,21 @@ describe('AuthController', () => {
       const req = { user: { sub: mockUser.id } };
       const res = { setHeader: jest.fn() } as unknown as Response;
       const refreshResult = {
+        accessToken: 'new-access-token',
+        refreshToken: 'new-refresh-token',
         accessTokenCookie: 'new-access-cookie',
         refreshTokenCookie: 'new-refresh-cookie',
       };
-      jest.spyOn(authService, 'getNewAccessAndRefreshToken').mockResolvedValue(refreshResult);
+      jest.spyOn(authService, 'getNewAccessAndRefreshToken').mockResolvedValue(refreshResult as any);
 
       const result = await authController.refresh(req, res);
 
       expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', ['new-access-cookie', 'new-refresh-cookie']);
-      expect(result).toEqual({ message: 'Token refreshed successfully' });
+      expect(result).toEqual({
+        message: 'Token refreshed successfully',
+        accessToken: 'new-access-token',
+        refreshToken: 'new-refresh-token',
+      });
     });
   });
 
