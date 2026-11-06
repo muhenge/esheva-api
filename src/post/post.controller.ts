@@ -22,7 +22,14 @@ import { UpdatePostDetailsDto } from './dto/update-post-details.dto';
 import { JwtGuard } from '../auth/guards';
 import { GetUser } from '../auth/decorators';
 import { User } from '../users/entities/user.entity';
-import { upload, storage, getImageUrl, configureCloudinary, imageUploadOptions } from '../config/storage.config';
+import {
+  upload,
+  storage,
+  getImageUrl,
+  configureCloudinary,
+  imageUploadOptions,
+  testCloudinaryConnection,
+} from '../config/storage.config';
 import { SearchProductsDto } from './dto/search-products.dto';
 import {
   ApiTags,
@@ -44,27 +51,12 @@ export class PostController {
   constructor(private readonly postService: PostService) {}
 
   @Get('test-cloudinary')
-  @ApiOperation({ summary: 'Test Cloudinary connection' })
+  @ApiOperation({ summary: 'Test Cloudinary connection and configuration' })
   async testCloudinary(@Res() res: any) {
-    const cloudinary = require('cloudinary').v2;
-    try {
-      const result = await cloudinary.uploader.upload(
-        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        { folder: 'esheva-products-test' },
-      );
-      return res.json({
-        success: true,
-        message: 'Cloudinary connection successful',
-        url: result.secure_url,
-      });
-    } catch (error: any) {
-      console.error('[Cloudinary Test] Error:', error.message);
-      return res.status(500).json({
-        success: false,
-        message: 'Cloudinary connection failed',
-        error: error.message,
-      });
-    }
+    const diagnostic = await testCloudinaryConnection();
+    return res
+      .status(diagnostic.success ? 200 : 502)
+      .json(diagnostic);
   }
 
   @Post()

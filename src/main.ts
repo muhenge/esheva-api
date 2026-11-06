@@ -51,6 +51,9 @@ async function bootstrap() {
 
   // Multer error handler middleware (must be before other middleware)
   app.use((err: any, req: Request, res: Response, next: (err?: any) => void) => {
+    if (!err) {
+      return next();
+    }
     const startTime = (req as any)._startTime || Date.now();
     const duration = Date.now() - startTime;
 

@@ -11,14 +11,13 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from '../users/dto/login.dto';
-import { Response } from 'express';
+import type { Request, Response } from 'express';
 import { CreateUserDto } from '../users/dto/createUser.dto';
 import { RegisterDto } from '../users/dto/register.dto';
 import { UsersService } from '../users/users.service';
 import { JwtGuard } from './guards/auth.guard';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/forgot-password.dto';
-import { Request } from 'express';
 import {
   ApiTags,
   ApiOperation,

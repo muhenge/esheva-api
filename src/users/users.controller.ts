@@ -20,7 +20,7 @@ import { JwtGuard } from '../auth/guards/auth.guard';
 import { PaginationDto } from './dto/pagination.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { Request } from 'express';
+import type { Request } from 'express';
 import { storage, getImageUrl, imageFileFilter, MAX_FILE_SIZE } from '../config/storage.config';
 import {
   ApiTags,
