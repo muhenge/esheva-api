@@ -155,13 +155,13 @@ export class PostController {
       },
       user,
     );
-    
+
     this.logger.log(`Post created successfully: ${result.id}`);
     return result;
   }
 
   @Get('feed/search')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Search and filter products',
     description: `
 Search and filter products with multiple criteria:

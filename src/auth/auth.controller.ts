@@ -54,7 +54,7 @@ Perfect for personal sellers and casual marketplace users.
 
 **Required Fields:**
 - \`firstName\` - Person's first name
-- \`lastName\` - Person's last name  
+- \`lastName\` - Person's last name
 - \`phoneNumber\` - Personal phone number
 - \`password\` - Account password (min 6 characters)
 
@@ -218,7 +218,7 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
   }
 
   @Post('signin')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Login user',
     description: `
 ## User Login
@@ -279,8 +279,8 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Invalid credentials - wrong phone number or password',
     schema: {
       type: 'object',
