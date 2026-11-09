@@ -332,8 +332,9 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async refresh(@Req() req, @Res({ passthrough: true }) res: Response) {
+    const userId = req.user?.sub || req.user?.id;
     const { accessToken, refreshToken, accessTokenCookie, refreshTokenCookie } =
-      await this.authService.getNewAccessAndRefreshToken(req.user.sub);
+      await this.authService.getNewAccessAndRefreshToken(userId);
 
     res.setHeader('Set-Cookie', [accessTokenCookie, refreshTokenCookie]);
 
@@ -357,7 +358,8 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
     },
   })
   async logout(@Req() req, @Res({ passthrough: true }) res: Response) {
-    await this.usersService.setCurrentRefreshToken(null, req.user.sub);
+    const userId = req.user?.sub || req.user?.id;
+    await this.usersService.setCurrentRefreshToken(null, userId);
     res.clearCookie('Authentication');
     res.clearCookie('Refresh');
     return { message: 'Logout successful' };
@@ -372,7 +374,8 @@ After successful login, JWT tokens are automatically set in HTTP-only cookies.
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async profile(@Req() req) {
-    return await this.usersService.findById(req.user.sub);
+    const userId = req.user?.sub || req.user?.id;
+    return await this.usersService.findById(userId);
   }
 
   @Put('change-password')

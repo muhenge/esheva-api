@@ -52,6 +52,10 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     if (!user) {
       throw new UnauthorizedException('Invalid refresh token');
     }
-    return user;
+    return {
+      sub: user.id || payload.sub,
+      id: user.id || payload.sub,
+      ...user,
+    };
   }
 }

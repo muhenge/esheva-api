@@ -116,27 +116,42 @@ async function bootstrap() {
       return res.redirect('/api/docs');
     }
 
-    // Skip API key validation for Swagger documentation routes only when Swagger is enabled
+    // Skip API key validation for browser static/diagnostic routes and Swagger documentation when enabled
     if (
-      isSwaggerEnabled &&
-      (req.path.startsWith('/api/docs') ||
-        req.path.includes('swagger') ||
-        req.path.includes('api-docs'))
+      req.path === '/favicon.ico' ||
+      req.path.startsWith('/uploads/') ||
+      (isSwaggerEnabled &&
+        (req.path.startsWith('/api/docs') ||
+          req.path === '/api/posts/test-cloudinary' ||
+          req.path.includes('swagger') ||
+          req.path.includes('api-docs')))
     ) {
       return next();
     }
 
-    const apiKey = req.headers['x-api-key'];
-    const expectedKey = configService.get('API_KEY');
+    const rawHeaderKey = req.headers['x-api-key'];
+    const apiKey = (
+      Array.isArray(rawHeaderKey)
+        ? rawHeaderKey[0]
+        : typeof rawHeaderKey === 'string'
+          ? rawHeaderKey.split(',')[0]
+          : ''
+    )
+      ?.trim()
+      .replace(/^["']|["']$/g, '');
+    const expectedKey = String(configService.get('API_KEY') ?? '')
+      .trim()
+      .replace(/^["']|["']$/g, '');
 
     if (!expectedKey || apiKey !== expectedKey) {
-      const placeholderHint =
-        expectedKey === 'your_api_key_here'
-          ? ' (API_KEY in .env is still set to the default placeholder "your_api_key_here")'
-          : '';
-      logger.warn(
-        `Unauthorized ${req.method} ${req.path}: ${apiKey ? 'x-api-key mismatch' : 'missing x-api-key header'}${placeholderHint}`,
-      );
+      const mask = (val: string) =>
+        val.length > 10
+          ? `${val.slice(0, 6)}...${val.slice(-4)} (len=${val.length})`
+          : `(len=${val.length})`;
+      const mismatchDetail = apiKey
+        ? `x-api-key mismatch [received=${mask(apiKey)} vs expected=${mask(expectedKey)}]`
+        : 'missing x-api-key header';
+      logger.warn(`Unauthorized ${req.method} ${req.path}: ${mismatchDetail}`);
       return res.status(401).send('Unauthorized');
     }
     next();
