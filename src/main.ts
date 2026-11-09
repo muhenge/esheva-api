@@ -107,6 +107,15 @@ async function bootstrap() {
 
   app.use(helmet());
   app.use((req: any, res: any, next: any) => {
+    // Redirect root URL in browser to Swagger documentation when Swagger is enabled
+    if (
+      isSwaggerEnabled &&
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      req.path === '/'
+    ) {
+      return res.redirect('/api/docs');
+    }
+
     // Skip API key validation for Swagger documentation routes only when Swagger is enabled
     if (
       isSwaggerEnabled &&
@@ -121,6 +130,13 @@ async function bootstrap() {
     const expectedKey = configService.get('API_KEY');
 
     if (!expectedKey || apiKey !== expectedKey) {
+      const placeholderHint =
+        expectedKey === 'your_api_key_here'
+          ? ' (API_KEY in .env is still set to the default placeholder "your_api_key_here")'
+          : '';
+      logger.warn(
+        `Unauthorized ${req.method} ${req.path}: ${apiKey ? 'x-api-key mismatch' : 'missing x-api-key header'}${placeholderHint}`,
+      );
       return res.status(401).send('Unauthorized');
     }
     next();
@@ -250,6 +266,8 @@ Optimized for mobile applications with minimal required fields and simple JSON s
       });
     }
 
+    app.enableShutdownHooks();
+
     const port = configService.get<number>('PORT') || 8090;
     const server = await app.listen(port, '0.0.0.0');
 
@@ -257,7 +275,18 @@ Optimized for mobile applications with minimal required fields and simple JSON s
   server.timeout = 180000; // 3 minutes
   server.headersTimeout = 180000; // 3 minutes
 
-  logger.log(`Application is running on: ${await app.getUrl()}`);
+  // Ensure watch-mode restarts close active keep-alive sockets immediately to avoid EADDRINUSE
+  const shutdown = () => {
+    server.closeAllConnections?.();
+    server.close();
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+
+  logger.log(`Application API is running on: http://localhost:${port}/api`);
+  if (isSwaggerEnabled) {
+    logger.log(`Swagger documentation is available at: http://localhost:${port}/api/docs`);
+  }
 }
 
 bootstrap();

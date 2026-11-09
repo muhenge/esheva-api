@@ -5,6 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { User } from '../users/entities/user.entity';
 import { UnauthorizedException } from '@nestjs/common';
+import { JwtStrategy } from './jwt/jwt.strategy';
 
 describe('AuthService', () => {
   let authService: AuthService;
@@ -118,6 +119,40 @@ describe('AuthService', () => {
       expect(result).toContain('HttpOnly');
       expect(result).toContain('Path=/');
       expect(result).toContain('Max-Age=604800');
+    });
+
+    it('should sanitize inline comments or trailing s in expiration config', async () => {
+      const userId = 'some-uuid';
+      jest.spyOn(jwtService, 'sign').mockReturnValue('some-access-token');
+      jest.spyOn(configService, 'get').mockReturnValue('3600 # 1 hour in seconds');
+
+      const result = await authService.getCookieWithJwtAccessToken(userId);
+
+      expect(jwtService.sign).toHaveBeenCalledWith(
+        { sub: userId },
+        expect.objectContaining({ expiresIn: '3600s' }),
+      );
+      expect(result).toContain('Max-Age=3600');
+    });
+  });
+
+  describe('JwtStrategy.extractJwtToken', () => {
+    it('should prioritize Authorization Bearer token over stale Authentication cookie', () => {
+      const req = {
+        headers: { authorization: 'Bearer fresh-header-token' },
+        cookies: { Authentication: 'stale-cookie-token' },
+      } as any;
+
+      expect(JwtStrategy.extractJwtToken(req)).toBe('fresh-header-token');
+    });
+
+    it('should fall back to Authentication cookie when Authorization header is absent', () => {
+      const req = {
+        headers: {},
+        cookies: { Authentication: 'cookie-token' },
+      } as any;
+
+      expect(JwtStrategy.extractJwtToken(req)).toBe('cookie-token');
     });
   });
 });

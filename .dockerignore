@@ -5,8 +5,12 @@ node_modules
 dist
 npm-debug.log
 Dockerfile
+Dockerfile.dev
 docker-compose.yml
+docker-compose.dev.yml
 .dockerignore
+coverage
+*.tsbuildinfo
 .env
 README.md
 uploads

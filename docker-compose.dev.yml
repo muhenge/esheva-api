@@ -4,11 +4,12 @@ services:
       context: .
       dockerfile: Dockerfile.dev
     ports:
-      - '8090:8090'
+      - '${PORT:-8090}:${PORT:-8090}'
     env_file:
       - .env
     environment:
       NODE_ENV: development
+      PORT: ${PORT:-8090}
       # default to the docker service name - can be overridden in .env
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
@@ -22,23 +23,24 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
   db:
-    # switched to postgres for the app (codebase uses postgres)
     image: postgres:15-alpine
     ports:
       # host:container -> choose a non-default host port to avoid collisions
       - '5434:5432'
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: esheva_api
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: ${DB_NAME:-esheva_api}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d esheva_api"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api}"]
       interval: 5s
       timeout: 5s
       retries: 10
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
 
 volumes:
   postgres-data:

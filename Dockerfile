@@ -14,6 +14,7 @@ FROM node:24-bookworm-slim AS production
 
 ARG NODE_ENV=production
 ENV NODE_ENV=${NODE_ENV}
+ENV PORT=8090
 
 WORKDIR /usr/src/app
 

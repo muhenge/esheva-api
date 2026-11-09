@@ -2,6 +2,8 @@ FROM node:24-bookworm-slim
 
 WORKDIR /usr/src/app
 
+ENV PORT=8090
+
 COPY package*.json ./
 
 RUN npm install
@@ -9,3 +11,5 @@ RUN npm install
 COPY . .
 
 EXPOSE 8090
+
+CMD ["npm", "run", "start:dev"]

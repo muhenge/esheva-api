@@ -23,57 +23,59 @@ export class AuthService {
     return await this.usersService.registerUser(data);
   }
 
+  private resolveExpirationSeconds(configKey: string, fallbackSeconds: number): number {
+    const raw = this.configService.get<string | number>(configKey);
+    if (raw === undefined || raw === null) {
+      return fallbackSeconds;
+    }
+    const cleaned = String(raw).trim().replace(/s$/i, '');
+    const parsed = Number.parseInt(cleaned, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackSeconds;
+  }
+
   async getCookieWithJwtAccessToken(userId: string) {
     const payload = { sub: userId };
+    const expirationSeconds = this.resolveExpirationSeconds('JWT_EXPIRATION_TIME', 604800);
     const token = this.jwtService.sign(payload, {
       secret: this.configService.get('JWT_SECRET'),
-      expiresIn: `${this.configService.get(
-        'JWT_EXPIRATION_TIME',
-      )}s`,
+      expiresIn: `${expirationSeconds}s`,
     });
     const isProduction = process.env.NODE_ENV === 'production';
     const secureFlag = isProduction ? '; Secure' : '';
-    return `Authentication=${token}; HttpOnly; Path=/; Max-Age=${this.configService.get(
-      'JWT_EXPIRATION_TIME',
-    )}; SameSite=Lax${secureFlag}`;
+    return `Authentication=${token}; HttpOnly; Path=/; Max-Age=${expirationSeconds}; SameSite=Lax${secureFlag}`;
   }
 
   async getCookieWithJwtRefreshToken(userId: string) {
     const payload = { sub: userId };
+    const expirationSeconds = this.resolveExpirationSeconds('JWT_REFRESH_EXPIRATION_TIME', 604800);
     const token = this.jwtService.sign(payload, {
       secret: this.configService.get('JWT_REFRESH_SECRET'),
-      expiresIn: `${this.configService.get(
-        'JWT_REFRESH_EXPIRATION_TIME',
-      )}s`,
+      expiresIn: `${expirationSeconds}s`,
     });
     await this.usersService.setCurrentRefreshToken(token, userId);
     const isProduction = process.env.NODE_ENV === 'production';
     const secureFlag = isProduction ? '; Secure' : '';
-    return `Refresh=${token}; HttpOnly; Path=/; Max-Age=${this.configService.get(
-      'JWT_REFRESH_EXPIRATION_TIME',
-    )}; SameSite=Lax${secureFlag}`;
+    return `Refresh=${token}; HttpOnly; Path=/; Max-Age=${expirationSeconds}; SameSite=Lax${secureFlag}`;
   }
 
   async getNewAccessAndRefreshToken(userId: string) {
     const payload = { sub: userId };
+    const accessExpirationSeconds = this.resolveExpirationSeconds('JWT_EXPIRATION_TIME', 604800);
+    const refreshExpirationSeconds = this.resolveExpirationSeconds('JWT_REFRESH_EXPIRATION_TIME', 604800);
     const accessToken = this.jwtService.sign(payload, {
       secret: this.configService.get('JWT_SECRET'),
-      expiresIn: `${this.configService.get('JWT_EXPIRATION_TIME')}s`,
+      expiresIn: `${accessExpirationSeconds}s`,
     });
     const refreshToken = this.jwtService.sign(payload, {
       secret: this.configService.get('JWT_REFRESH_SECRET'),
-      expiresIn: `${this.configService.get('JWT_REFRESH_EXPIRATION_TIME')}s`,
+      expiresIn: `${refreshExpirationSeconds}s`,
     });
     await this.usersService.setCurrentRefreshToken(refreshToken, userId);
 
     const isProduction = process.env.NODE_ENV === 'production';
     const secureFlag = isProduction ? '; Secure' : '';
-    const accessTokenCookie = `Authentication=${accessToken}; HttpOnly; Path=/; Max-Age=${this.configService.get(
-      'JWT_EXPIRATION_TIME',
-    )}; SameSite=Lax${secureFlag}`;
-    const refreshTokenCookie = `Refresh=${refreshToken}; HttpOnly; Path=/; Max-Age=${this.configService.get(
-      'JWT_REFRESH_EXPIRATION_TIME',
-    )}; SameSite=Lax${secureFlag}`;
+    const accessTokenCookie = `Authentication=${accessToken}; HttpOnly; Path=/; Max-Age=${accessExpirationSeconds}; SameSite=Lax${secureFlag}`;
+    const refreshTokenCookie = `Refresh=${refreshToken}; HttpOnly; Path=/; Max-Age=${refreshExpirationSeconds}; SameSite=Lax${secureFlag}`;
 
     return {
       accessToken,

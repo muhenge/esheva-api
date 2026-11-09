@@ -36,6 +36,7 @@ describe('AuthController', () => {
           useValue: {
             setCurrentRefreshToken: jest.fn(),
             findById: jest.fn(),
+            registerUserSimple: jest.fn(),
           },
         },
         JwtService,
@@ -67,6 +68,42 @@ describe('AuthController', () => {
 
   it('should be defined', () => {
     expect(authController).toBeDefined();
+  });
+
+  describe('register', () => {
+    it('should register user, set cookies, and return access/refresh tokens', async () => {
+      const registerDto = {
+        accountType: 'INDIVIDUAL' as any,
+        firstName: 'Jane',
+        lastName: 'Doe',
+        phoneNumber: '+250788123456',
+        password: 'password123',
+      };
+      const res = { setHeader: jest.fn() } as unknown as Response;
+      jest.spyOn(usersService, 'registerUserSimple').mockResolvedValue({
+        message: 'User registered successfully',
+        user: mockUser as any,
+      });
+      jest.spyOn(authService, 'getNewAccessAndRefreshToken').mockResolvedValue({
+        accessToken: 'signup-access-token',
+        refreshToken: 'signup-refresh-token',
+        accessTokenCookie: 'signup-access-cookie',
+        refreshTokenCookie: 'signup-refresh-cookie',
+      });
+
+      const result = await authController.register(registerDto, res);
+
+      expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', [
+        'signup-access-cookie',
+        'signup-refresh-cookie',
+      ]);
+      expect(result).toEqual({
+        message: 'User registered successfully',
+        accessToken: 'signup-access-token',
+        refreshToken: 'signup-refresh-token',
+        user: mockUser,
+      });
+    });
   });
 
   describe('signin', () => {

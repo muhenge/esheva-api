@@ -244,6 +244,51 @@ export const configureCloudinary = (): ResolvedCloudinaryCredentials => {
 };
 
 /**
+ * Because the Cloudinary Node SDK's uploader.js only reads the response body for
+ * status codes [200, 400, 401, 404, 420, 429, 500], it discards the `x-cld-error`
+ * header and JSON body on HTTP 403. This helper performs a lightweight signed probe
+ * when a 403 occurs to retrieve the exact `x-cld-error` reason from Cloudinary.
+ */
+export const probeSignedCloudinaryError = async (
+  creds: ResolvedCloudinaryCredentials,
+): Promise<string | null> => {
+  try {
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = 'esheva-products';
+    const signature = cloudinary.utils.api_sign_request(
+      { folder, timestamp },
+      creds.apiSecret,
+    );
+    const body = new URLSearchParams({
+      file: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      api_key: creds.apiKey,
+      timestamp: String(timestamp),
+      folder,
+      signature,
+    });
+    const probe = await fetch(
+      `https://api.cloudinary.com/v1_1/${creds.cloudName}/image/upload`,
+      {
+        method: 'POST',
+        body,
+      },
+    );
+    const cldHeader = probe.headers.get('x-cld-error');
+    if (cldHeader) return cldHeader;
+    const text = await probe.text();
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.error?.message) return parsed.error.message;
+    } catch {
+      // Not JSON (e.g. CloudFront/WAF HTML)
+    }
+    return text ? `HTTP ${probe.status}: ${text.slice(0, 160).replace(/\s+/g, ' ').trim()}` : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Converts raw Cloudinary SDK error objects (e.g. { message, http_code: 403, name: 'UnexpectedResponse' })
  * into descriptive NestJS HttpExceptions instead of opaque 500 Object(4) errors.
  */
@@ -251,6 +296,7 @@ export const normalizeCloudinaryUploadError = (
   err: any,
   cloudName?: string,
   fileName?: string,
+  cldErrorDetail?: string | null,
 ): HttpException => {
   if (err instanceof HttpException) {
     return err;
@@ -260,10 +306,13 @@ export const normalizeCloudinaryUploadError = (
   const httpCode = Number(
     nested?.http_code || err?.http_code || nested?.statusCode || err?.statusCode || 0,
   );
-  const rawMessage =
+  const baseMessage =
     nested?.message ||
     err?.message ||
     (typeof err === 'string' ? err : 'Unknown Cloudinary upload error');
+  const rawMessage = cldErrorDetail
+    ? `${baseMessage} [x-cld-error: ${cldErrorDetail}]`
+    : baseMessage;
   const errorName = nested?.name || err?.name || 'CloudinaryError';
 
   logger.error(
@@ -339,13 +388,18 @@ export class CloudinaryMulterStorage implements StorageEngine {
       .then((options) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           options,
-          (err: any, result?: UploadApiResponse) => {
+          async (err: any, result?: UploadApiResponse) => {
             if (err || !result) {
+              const nested = err?.error && typeof err.error === 'object' ? err.error : err;
+              const httpCode = Number(nested?.http_code || err?.http_code || 0);
+              const cldErrorDetail =
+                httpCode === 403 ? await probeSignedCloudinaryError(creds) : null;
               return done(
                 normalizeCloudinaryUploadError(
                   err || new Error('Empty response from Cloudinary'),
                   creds.cloudName,
                   file.originalname,
+                  cldErrorDetail,
                 ),
               );
             }
@@ -543,17 +597,8 @@ export const testCloudinaryConnection = async (): Promise<{
     const httpCode = Number(nested?.http_code || err?.http_code || 0) || undefined;
     const rawMessage = nested?.message || err?.message || String(err);
 
-    // Probe the upload endpoint directly to read Cloudinary's `x-cld-error` header on 403
-    let cldErrorHeader: string | null = null;
-    try {
-      const probe = await fetch(
-        `https://api.cloudinary.com/v1_1/${creds.cloudName}/image/upload`,
-        { method: 'POST' },
-      );
-      cldErrorHeader = probe.headers.get('x-cld-error');
-    } catch {
-      // Ignore probe network failures
-    }
+    // Probe the upload endpoint with signed params to read Cloudinary's `x-cld-error` header on 403
+    const cldErrorHeader = await probeSignedCloudinaryError(creds);
 
     return {
       success: false,

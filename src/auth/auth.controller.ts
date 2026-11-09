@@ -198,8 +198,23 @@ Perfect for businesses, shops, and boutiques. Only 3 required fields!
       },
     },
   })
-  async register(@Body() registerData: RegisterDto) {
-    return await this.usersService.registerUserSimple(registerData);
+  async register(
+    @Body() registerData: RegisterDto,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const result = await this.usersService.registerUserSimple(registerData);
+    if (result?.user?.id) {
+      const tokens = await this.authService.getNewAccessAndRefreshToken(result.user.id);
+      if (res?.setHeader && tokens?.accessTokenCookie && tokens?.refreshTokenCookie) {
+        res.setHeader('Set-Cookie', [tokens.accessTokenCookie, tokens.refreshTokenCookie]);
+      }
+      return {
+        ...result,
+        ...(tokens?.accessToken ? { accessToken: tokens.accessToken } : {}),
+        ...(tokens?.refreshToken ? { refreshToken: tokens.refreshToken } : {}),
+      };
+    }
+    return result;
   }
 
   @Post('signup/legacy')

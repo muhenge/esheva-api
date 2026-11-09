@@ -1,8 +1,17 @@
 #!/bin/bash
+set -e
 
 # A script to manage the docker container for the esheva-api
+# Usage: ./run.sh [build|up|down|logs|dev|dev-down|dev-start|migrate:*|seed]
 
-# Usage: ./run.sh [build|up|down|logs|dev|dev-down]
+# If the user belongs to the 'docker' group in /etc/group but the current login
+# session hasn't refreshed group membership yet, re-run with 'sg docker'.
+if [ -S /var/run/docker.sock ] && [ ! -w /var/run/docker.sock ]; then
+    if id -nG "$USER" 2>/dev/null | grep -qw docker && [ "${_DOCKER_SG_REEXEC:-0}" != "1" ]; then
+        export _DOCKER_SG_REEXEC=1
+        exec sg docker -c "$(printf '%q ' "$0" "$@")"
+    fi
+fi
 
 # Function to show usage
 usage() {
@@ -10,10 +19,10 @@ usage() {
 Usage: $0 COMMAND [ARGS...]
 
 Common commands:
-    build                 Build the docker image
-    up                    Start the docker-compose stack (creates .env from .env.example if missing)
-    down                  Stop the docker-compose stack
-    logs                  Show docker-compose logs
+    build                 Build the production docker image
+    up                    Start the production docker compose stack (creates .env from .env.example if missing)
+    down                  Stop the production docker compose stack
+    logs                  Show production docker compose logs
     dev                   Start the development compose file (build)
     dev-down              Stop the development compose stack
     dev-start             Start the development stack, wait for DB, and run migrations
@@ -39,10 +48,9 @@ fi
 case "$1" in
     build)
         echo "Building docker image..."
-        docker-compose build
+        docker compose build
         ;;
     up)
-        # Ensure .env exists (create from example if missing)
         if [ ! -f .env ]; then
             if [ -f .env.example ]; then
                 echo ".env not found — copying .env.example to .env"
@@ -53,26 +61,25 @@ case "$1" in
         fi
 
         echo "Starting docker container..."
-        docker-compose up -d
+        docker compose up -d --build
         ;;
     down)
         echo "Stopping docker container..."
-        docker-compose down
+        docker compose down
         ;;
     logs)
         echo "Showing docker container logs..."
-        docker-compose logs -f
+        docker compose logs -f
         ;;
     dev)
         echo "Building and starting development container..."
-        docker-compose -f docker-compose.dev.yml up --build
+        docker compose -f docker-compose.dev.yml up --build
         ;;
     dev-down)
         echo "Stopping development container..."
-        docker-compose -f docker-compose.dev.yml down
+        docker compose -f docker-compose.dev.yml down
         ;;
     dev-start)
-        # Ensure .env exists for dev environment
         if [ ! -f .env ]; then
             if [ -f .env.example ]; then
                 echo ".env not found — copying .env.example to .env"
@@ -83,15 +90,14 @@ case "$1" in
         fi
 
         echo "Stopping any running development containers..."
-        docker-compose -f docker-compose.dev.yml down --remove-orphans
+        docker compose -f docker-compose.dev.yml down --remove-orphans
         echo "Starting development environment and running migrations..."
-        docker-compose -f docker-compose.dev.yml up -d --build
+        docker compose -f docker-compose.dev.yml up -d --build
 
-        # Wait for the database service to be ready using pg_isready inside the db container
         echo "Waiting for database to be ready..."
         retry=0
         max_retries=30
-        until docker-compose -f docker-compose.dev.yml exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
+        until docker compose -f docker-compose.dev.yml exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
             retry=$((retry + 1))
             if [ "$retry" -ge "$max_retries" ]; then
                 echo "Timed out waiting for the database to be ready after ${max_retries} attempts."
@@ -100,11 +106,9 @@ case "$1" in
             sleep 2
         done
 
-        # run migrations
-        docker-compose -f docker-compose.dev.yml exec api-dev npm run migration:run
+        docker compose -f docker-compose.dev.yml exec api-dev npm run migration:run
         echo "Development environment started and migrations run."
         ;;
-    # migration helpers - default to dev containers (optional 'prod' argument to target production compose stack)
     migrate:generate)
         NAME="$2"
         ENV_TARGET="$3"
@@ -121,11 +125,11 @@ case "$1" in
         fi
 
         echo "Ensuring $COMPOSE_FILE stack is up (db + $SERVICE)..."
-        docker-compose -f $COMPOSE_FILE up -d db $SERVICE
+        docker compose -f $COMPOSE_FILE up -d db $SERVICE
 
         echo "Waiting for DB to be ready..."
         retry=0; max_retries=30
-        until docker-compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
+        until docker compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
             retry=$((retry+1))
             if [ "$retry" -ge "$max_retries" ]; then
                 echo "Timed out waiting for DB to be ready"
@@ -135,7 +139,7 @@ case "$1" in
         done
 
         echo "Generating migration: $NAME"
-        docker-compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:generate -- "$NAME"
+        docker compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:generate -- "$NAME"
         ;;
     migrate:create)
         NAME="$2"
@@ -153,11 +157,11 @@ case "$1" in
         fi
 
         echo "Ensuring $COMPOSE_FILE stack is up (db + $SERVICE)..."
-        docker-compose -f $COMPOSE_FILE up -d db $SERVICE
+        docker compose -f $COMPOSE_FILE up -d db $SERVICE
 
         echo "Waiting for DB to be ready..."
         retry=0; max_retries=30
-        until docker-compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
+        until docker compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
             retry=$((retry+1))
             if [ "$retry" -ge "$max_retries" ]; then
                 echo "Timed out waiting for DB to be ready"
@@ -167,24 +171,26 @@ case "$1" in
         done
 
         echo "Creating migration: $NAME"
-        docker-compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:create -- "$NAME"
+        docker compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:create -- "$NAME"
         ;;
     migrate:run)
         ENV_TARGET="$2"
         if [ "$ENV_TARGET" = "prod" ]; then
             COMPOSE_FILE=docker-compose.yml
             SERVICE=api
+            MIGRATE_SCRIPT="migration:run:prod"
         else
             COMPOSE_FILE=docker-compose.dev.yml
             SERVICE=api-dev
+            MIGRATE_SCRIPT="migration:run"
         fi
 
         echo "Ensuring $COMPOSE_FILE stack is up (db + $SERVICE)..."
-        docker-compose -f $COMPOSE_FILE up -d db $SERVICE
+        docker compose -f $COMPOSE_FILE up -d db $SERVICE
 
         echo "Waiting for DB to be ready..."
         retry=0; max_retries=30
-        until docker-compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
+        until docker compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
             retry=$((retry+1))
             if [ "$retry" -ge "$max_retries" ]; then
                 echo "Timed out waiting for DB to be ready"
@@ -193,8 +199,8 @@ case "$1" in
             sleep 2
         done
 
-        echo "Running migrations in $SERVICE..."
-        docker-compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:run
+        echo "Running migrations in $SERVICE ($MIGRATE_SCRIPT)..."
+        docker compose -f $COMPOSE_FILE exec -T $SERVICE npm run $MIGRATE_SCRIPT
         ;;
     migrate:revert)
         ENV_TARGET="$2"
@@ -207,11 +213,11 @@ case "$1" in
         fi
 
         echo "Ensuring $COMPOSE_FILE stack is up (db + $SERVICE)..."
-        docker-compose -f $COMPOSE_FILE up -d db $SERVICE
+        docker compose -f $COMPOSE_FILE up -d db $SERVICE
 
         echo "Waiting for DB to be ready..."
         retry=0; max_retries=30
-        until docker-compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
+        until docker compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
             retry=$((retry+1))
             if [ "$retry" -ge "$max_retries" ]; then
                 echo "Timed out waiting for DB to be ready"
@@ -221,20 +227,22 @@ case "$1" in
         done
 
         echo "Reverting last migration in $SERVICE..."
-        docker-compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:revert
+        docker compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:revert
         ;;
     migrate:show)
         ENV_TARGET="$2"
         if [ "$ENV_TARGET" = "prod" ]; then
             COMPOSE_FILE=docker-compose.yml
             SERVICE=api
+            SHOW_SCRIPT="migration:show:prod"
         else
             COMPOSE_FILE=docker-compose.dev.yml
             SERVICE=api-dev
+            SHOW_SCRIPT="migration:show"
         fi
 
-        echo "Showing migrations for $SERVICE..."
-        docker-compose -f $COMPOSE_FILE exec -T $SERVICE npm run migration:show
+        echo "Showing migrations for $SERVICE ($SHOW_SCRIPT)..."
+        docker compose -f $COMPOSE_FILE exec -T $SERVICE npm run $SHOW_SCRIPT
         ;;
     seed)
         ENV_TARGET="$2"
@@ -247,11 +255,11 @@ case "$1" in
         fi
 
         echo "Ensuring $COMPOSE_FILE stack is up (db + $SERVICE)..."
-        docker-compose -f $COMPOSE_FILE up -d db $SERVICE
+        docker compose -f $COMPOSE_FILE up -d db $SERVICE
 
         echo "Waiting for DB to be ready..."
         retry=0; max_retries=30
-        until docker-compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
+        until docker compose -f $COMPOSE_FILE exec -T db pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-esheva_api} >/dev/null 2>&1; do
             retry=$((retry+1))
             if [ "$retry" -ge "$max_retries" ]; then
                 echo "Timed out waiting for DB to be ready"
@@ -261,7 +269,7 @@ case "$1" in
         done
 
         echo "Running seed script in $SERVICE..."
-        docker-compose -f $COMPOSE_FILE exec -T $SERVICE npm run seed
+        docker compose -f $COMPOSE_FILE exec -T $SERVICE npm run seed
         ;;
     *)
         usage
